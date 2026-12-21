@@ -336,7 +336,7 @@ const NAST_DEF = {
   hod: 750, ns: 550, vyhot: 30, ctvrt: 50, spotreba: 5, phm: "nafty",
   km: [{ od: "2026-01-01", zakl: 5.9, cena: 34.1 }, { od: "2026-06-01", zakl: 5.9, cena: 44.5 }],
   kmPredpis: "výpočet viz zákoník práce 262/2006 Sb. a vyhláška MPSV č. 573/2025 Sb. ve znění pozdějších předpisů",
-  carka: true, vse: false, vychozi: "", pozn: "", posl: { radek: 0, stpu: "", cislo: "", cisloP: "" }
+  carka: true, vse: false, vychozi: "", pozn: "", posl: { radek: 0, stpu: "", cislo: "", faktura: "" }, majitel: ""
 };
 
 /* ---------- pomocné ---------- */
@@ -348,7 +348,11 @@ const joinA = (a, s = ", ") => a.map(x => String(x ?? "").trim()).filter(Boolean
 const radky = s => String(s || "").split("\n").map(x => x.trim()).filter(Boolean);
 
 // variabilní symbol jako ve vzoru: číslo + celý rok (VTU9/26 → 92026)
-const vsZ = c => { const m = /(\d+)\/(\d{2}|\d{4})$/.exec(String(c || "").trim()); return m ? m[1] + (m[2].length === 2 ? "20" + m[2] : m[2]) : ""; };
+// VTU26/26 → 262026; u faktury je variabilní symbol přímo číslo faktury (jen číslice)
+const vsZ = c => { c = String(c || "").trim(); const m = /^(?:VTU|VPU)\s*(\d+)\/(\d{2}|\d{4})$/i.exec(c); return m ? m[1] + (m[2].length === 2 ? "20" + m[2] : m[2]) : c.replace(/\D/g, ""); };
+const jeFak = v => v.typZad !== "OVM", jeRada = c => /^(VTU|VPU)/i.test(String(c || "").trim());
+// naposledy použitá čísla k 21. 12. 2026; platí, dokud se v Nastavení neuloží jiná
+const START = { v: 2, radek: 29, stpu: "STPU/37/987/2026/JK", cislo: "25/26", faktura: "" };
 /* časové úseky vyúčtování v absolutních minutách; bez data se porovnává jen v rámci jednoho úkonu */
 function useky(v, N) {
   const c = calc(v, N), o = [], add = (datum, uk, od, do_, co, key) => { const min = minutes(od, do_); if (!min) return; const den = datum ? Date.parse(datum + "T00:00:00Z") / 864e5 : -1000 * (uk + 1), a = den * 1440 + toMin(od); o.push({ a, b: a + min, datum, co: `${co} ${od.replace(/^0/, "")}–${do_.replace(/^0/, "")}`, key, min, od, do_ }); };
@@ -477,7 +481,7 @@ function dokument(V, N) {
 
   row([["A", 4, "Spisová značka u zadavatele:", "b"], ["E", 7, V.spis || "", "b c big"]]);
   row([["A", 11, `Vyúčtování odměn a náhrad za ${adj}é úkony provedené soudním ${P ? "překladatelem" : "tlumočníkem"};`, "b"]]);
-  row([["A", 8, "vyúčtování číslo:", "b"], ["I", 3, V.cislo || "", "b r"]]);
+  row([["A", 8, jeFak(V) ? "faktura číslo:" : "vyúčtování číslo:", "b"], ["I", 3, V.cislo || "", "b r"]]);
   row([["A", 11, `Na základě § 29 - § 32 zákona č. 354/2019 Sb. ve znění ${P ? "pozdějších předpisů" : "zákona č. 166/2020 Sb."}.`.replace("Sb..", "Sb.")]]);
   row([["A", 11, "dle vyhlášky č. 507/2020 Sb., o odměně a náhradách soudního tlumočníka a soudního překladatele"]]);
   row([["A", 11, "dle dalších prováděcích výkladů Ministerstva spravedlnosti České republiky"]]);
@@ -560,7 +564,7 @@ function dokument(V, N) {
 
   gap(); gap();
   const b = nx(), kn2 = [`K${kOdm}`, ...kn.map(x => "K" + x)], platba = [];
-  platba.push([`Příjmení a jméno: ${N.jmeno}`, ""], [joinA([N.ic ? "IČ: " + N.ic : "", N.dic ? "DIČ: " + N.dic : ""]), ""], [`Adresa: ${N.adresa}`, ""], [P ? N.prukazP : N.prukaz, ""], [N.ucet ? `Tlumočné poukažte, prosím, na účet číslo: ${N.ucet}${N.banka ? ", vedený u " + N.banka : ""}` : "", ""], [N.ucet ? `majitel účtu: ${N.jmeno}. ${N.dph}` : N.dph, ""], [`pod variabilním symbolem: ${V.vs || ""}`, "b"]);
+  platba.push([`Příjmení a jméno: ${N.jmeno}`, ""], [joinA([N.ic ? "IČ: " + N.ic : "", N.dic ? "DIČ: " + N.dic : ""]), ""], [`Adresa: ${N.adresa}`, ""], [P ? N.prukazP : N.prukaz, ""], [N.ucet ? `Tlumočné poukažte, prosím, na účet číslo: ${N.ucet}${N.banka ? ", vedený u " + N.banka : ""}` : "", ""], [N.ucet ? `majitel účtu: ${N.majitel || N.jmeno}. ${N.dph}` : N.dph, ""], [`pod variabilním symbolem: ${V.vs || ""}`, "b"]);
   const pr2 = [
     ["Tlumočné celkem v Kč", c.celkem, kn2.join("+"), "b"], ["Základ daně u plátců DPH", "---"], ["Výše DPH", "---"],
     c.zaloha ? ["Poskytnutá záloha", c.zaloha, ""] : ["Záloha nebyla poskytnuta.", "---"],
@@ -651,7 +655,7 @@ function evidenceXlsx(list, N) {
 let S = { vyuctovani: [], adresar: [], nastaveni: [] };
 let mode = "local", view = "prehled", V = null, dirty = false, saveT = null;
 const UI = { q: "" };
-const nast = () => { const n = S.nastaveni.find(x => x.id === "nastaveni") || {}; return { ...NAST_DEF, ...n, posl: { ...NAST_DEF.posl, ...(n.posl || {}) } }; };
+const nast = () => { const n = S.nastaveni.find(x => x.id === "nastaveni") || {}; return { ...NAST_DEF, ...n, posl: { ...NAST_DEF.posl, ...(n.posl && n.posl.v === 2 ? n.posl : START) } }; };
 const kc2 = n => new Intl.NumberFormat("cs-CZ", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n || 0) + " Kč";
 const cisl = n => new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 2 }).format(n || 0);
 
@@ -682,26 +686,45 @@ async function copyText(t) {
 
 /* ---------- nové vyúčtování a číslování ---------- */
 const sorted = () => [...S.vyuctovani].sort((a, b) => (b.vystaveno || "").localeCompare(a.vystaveno || "") || (b.vytvoreno || "").localeCompare(a.vytvoreno || ""));
-function dalsi(typ, rok) {
-  const p = nast().posl, all = S.vyuctovani, yy = String(rok).slice(2);
+/* Číslování:
+   STPU/pořadí v roce/průběžné číslo/rok/JK – pořadí v roce začíná každý rok od 1, průběžné běží pořád.
+   VTU a VPU mají jednu společnou řadu (25/26 → 26/26), předpona je podle šablony. Faktury řadu neposouvají. */
+function dalsi(typ, rok, bez) {
+  const p = nast().posl, all = S.vyuctovani.filter(v => v.id !== bez), yy = String(rok).slice(2);
   const radek = Math.max(num(p.radek) || 0, ...all.map(v => num((v.ev || {}).radek) || 0)) + 1;
-  let best = null; for (const s of [p.stpu, ...all.map(v => (v.ev || {}).stpu)]) { const m = /^(\D*)(\d+)\/(\d+)\/(\d{4})(.*)$/.exec(s || ""); if (m && (!best || +m[3] > +best[3])) best = m; }
-  const stpu = best ? `${best[1]}${+best[2] + 1}/${+best[3] + 1}/${rok}${best[5]}` : "";
-  const pref = TYPY[typ].pref; let mx = 0; for (const s of [p.cislo, p.cisloP, ...all.map(v => v.cislo)]) { const m = /^([A-Za-z]+)\s*(\d+)\/(\d{2,4})$/.exec(s || ""); if (m && m[1].toUpperCase() === pref && m[3].slice(-2) === yy) mx = Math.max(mx, +m[2]); }
-  return { radek, stpu, cislo: pref ? `${pref}${mx + 1}/${yy}` : "" };
+  const st = [p.stpu, ...all.map(v => (v.ev || {}).stpu)].map(x => /^(\D*)(\d+)\/(\d+)\/(\d{4})(.*)$/.exec(x || "")).filter(Boolean);
+  let stpu = ""; if (st.length) { const kont = Math.max(...st.map(m => +m[3])), rocni = Math.max(0, ...st.filter(m => m[4] === String(rok)).map(m => +m[2])), v = st.find(m => +m[3] === kont); stpu = `${v[1]}${rocni + 1}/${kont + 1}/${rok}${v[5]}`; }
+  const mx = Math.max(0, ...[p.cislo, ...all.map(v => v.cislo).filter(jeRada)].map(x => /^(?:VTU|VPU)?\s*(\d+)\/(\d{2,4})$/i.exec(String(x || "").trim())).filter(m => m && m[2].slice(-2) === yy).map(m => +m[1]));
+  return { radek, stpu, cislo: `${TYPY[typ].pref}${mx + 1}/${yy}` };
+}
+function dalsiFaktura(rok, bez) {
+  const kl = c => { const m = /^\D*(\d+)\/(\d{2,4})$/.exec(c); return m ? +m[2].slice(-2) * 1e7 + +m[1] : +c.replace(/\D/g, "").slice(-15); };
+  const l = [nast().posl.faktura, ...S.vyuctovani.filter(v => v.id !== bez && jeFak(v) && !jeRada(v.cislo)).map(v => v.cislo)].map(x => String(x || "").trim()).filter(x => /\d/.test(x)).sort((a, b) => kl(b) - kl(a));
+  if (!l.length) return ""; const c = l[0]; let m;
+  if ((m = /^(\D*)(\d+)\/(\d{2}|\d{4})$/.exec(c))) { const y = m[3].length === 2 ? String(rok).slice(2) : String(rok); return `${m[1]}${m[3] === y ? String(+m[2] + 1).padStart(m[2].length, "0") : String(1).padStart(m[2].length, "0")}/${y}`; }
+  if ((m = /^(\D*)(20\d\d)(\D?)(\d+)$/.exec(c))) return `${m[1]}${rok}${m[3]}${String(m[2] === String(rok) ? +m[4] + 1 : 1).padStart(m[4].length, "0")}`;
+  return c.replace(/(\d+)(\D*)$/, (_, a, b) => String(+a + 1).padStart(a.length, "0") + b);
+}
+// číslo podle zadavatele: OVM dostane VTU/VPU, firma a jednotlivec číslo faktury
+function srovnejCislo(v) {
+  const rok = (v.vystaveno || today()).slice(0, 4), vlastniVs = v.vs && v.vs !== vsZ(v.cislo), rada = jeRada(v.cislo), px = TYPY[v.typ].pref;
+  if (jeFak(v)) { if (!rada && v.cislo) return; v.cislo = dalsiFaktura(rok, v.id); }
+  else if (!rada) v.cislo = dalsi(v.typ, rok, v.id).cislo;
+  else v.cislo = v.cislo.trim().replace(/^(VTU|VPU)/i, px);
+  if (!vlastniVs) v.vs = vsZ(v.cislo);
 }
 const novyUkon = P => ({ id: uid(), datum: "", casy: P ? [] : [{ druh: "t", od: "", do: "", popis: "" }], mn: "", popis: "", denik: "", evid: "", znaku: "", stran: "" });
 const novaAdr = () => ({ nazev: "", radky: "", ulice: "", obec: "", psc: "", zkratka: "", tel: "", email: "" });
 const adrAll = () => [...S.adresar, ...INST.filter(i => !S.adresar.some(a => a.id === i.id))].sort((a, b) => (a.zad.zkratka || a.nazev).localeCompare(b.zad.zkratka || b.nazev, "cs"));
 function pouzijAdr(v, id) { const a = adrAll().find(x => x.id === id); v.adrId = a ? id : ""; v.typZad = a ? a.typZad : v.typZad; v.zad = { ...novaAdr(), ...clone(a ? a.zad : {}) }; v.fakJina = !!(a && a.fakJina); v.fak = { ...novaAdr(), ...clone((a && a.fak) || {}) }; v.ic = a ? a.ic || "" : ""; return v; }
-function nove(typ) { const v = noveZaklad(typ); v.vs = vsZ(v.cislo); return nast().vychozi ? pouzijAdr(v, nast().vychozi) : v; }
+function nove(typ) { const v = noveZaklad(typ); v.vs = vsZ(v.cislo); if (nast().vychozi) { pouzijAdr(v, nast().vychozi); srovnejCislo(v); } return v; }
 function noveZaklad(typ) {
   const d = today(), n = dalsi(typ, d.slice(0, 4)), P = jeP(typ), pct = {}; PCT.forEach(([k, , , v]) => pct[k] = { on: k === "71b" || (typ === "N" && k === "71d"), val: v, popis: "" });
   return { id: uid(), typ, stav: "rozpracovano", sekce: { prirazky: true, vyhot: false, pausal: false, hotove: false, cesta: !P, cas: !P, konz: false }, cislo: n.cislo, spis: "", vystaveno: d, vec: "", druh: "", typZad: "OVM", narozeni: "", ic: "", zad: novaAdr(), fakJina: false, fak: novaAdr(), zaklad: [{ co: "opatření", dne: "", kdo: "" }],
     ukony: [novyUkon(P)], sazba: "", pct, pausal: [], hotove: [], vyhot: [], listin: "", cesty: [{ id: uid(), uk: 0, datum: "", typ: "auto", km: "", popis: "" }], cas: [{ id: uid(), uk: 0, datum: "", druh: CASY[2], od: "", do: "", min: "" }], pozn: {}, vs: "", zaloha: "", ev: { radek: n.radek, stpu: n.stpu, zdo: P ? "z VJ" : "obousměrně" } };
 }
 function kopie(v) {
-  const n = clone(v), d = today(), x = dalsi(v.typ, d.slice(0, 4)); n.id = uid(); delete n.vytvoreno; n.stav = "rozpracovano"; n.cislo = x.cislo; n.vystaveno = d; n.vs = vsZ(n.cislo); n.zaloha = ""; n.spis = "";
+  const n = clone(v), d = today(), x = dalsi(v.typ, d.slice(0, 4)); n.id = uid(); delete n.vytvoreno; n.stav = "rozpracovano"; n.cislo = jeFak(v) ? dalsiFaktura(d.slice(0, 4)) : x.cislo; n.vystaveno = d; n.vs = vsZ(n.cislo); n.zaloha = ""; n.spis = "";
   n.zaklad.forEach(z => z.dne = ""); n.ukony.forEach(u => Object.assign(u, { datum: "", evid: "", denik: "", mn: "", znaku: "", stran: "", casy: u.casy.map(c => ({ ...c, od: "", do: "" })) }));
   n.vyhot = n.vyhot || []; [...n.pausal, ...n.hotove, ...n.cesty, ...n.cas, ...n.vyhot].forEach(r => { r.datum = ""; }); n.cesty.forEach(r => { r.zakl = r.phm = ""; });
   n.ev = { radek: x.radek, stpu: x.stpu, zdo: (v.ev || {}).zdo || "" }; return n;
@@ -713,7 +736,7 @@ function kontroly(v) {
   if (jeP(v.typ) && !N.prukazP) w("V Nastavení chybí průkaz překladatele, ve vyúčtování by ten řádek byl prázdný.");
   if (!N.jmeno || !N.ucet) e("V Nastavení chybí údaje tlumočníka (jméno, účet). Ve vyúčtování by zůstaly prázdné.");
   if (!v.zad.nazev) e("Chybí zadavatel."); if (!v.spis && v.typZad === "OVM") w("Chybí spisová značka zadavatele.");
-  if (!v.cislo) w("Chybí číslo vyúčtování.");
+  if (!v.cislo) w(jeFak(v) ? "Chybí číslo faktury." : "Chybí číslo vyúčtování."); if (String(v.vs || "").length > 10) w("Variabilní symbol má víc než 10 číslic, banka ho nevezme.");
   if (v.cislo && /\d/.test(v.cislo) && S.vyuctovani.some(x => x.id !== v.id && x.cislo === v.cislo)) e(`Číslo ${v.cislo} už má jiné vyúčtování.`);
   if (S.vyuctovani.some(x => x.id !== v.id && v.ev.stpu && (x.ev || {}).stpu === v.ev.stpu)) e(`Číslo ${v.ev.stpu} už má jiný záznam.`);
   prekryvy(v, N, S.vyuctovani).forEach(x => e(x.t));
@@ -763,7 +786,7 @@ function editorHtml() {
     <div class="full">${chk("Fakturační adresa je jiná", "fakJina", 1)}</div>
     ${V.fakJina ? `${inp("Odběratel", "fak.nazev", { cls: "w2" })}${area("Další řádky odběratele", "fak.radky", { cls: "w2", r: 1 })}${inp("Ulice a číslo", "fak.ulice", { cls: "w2" })}${inp("Obec", "fak.obec")}${inp("PSČ", "fak.psc")}` : ""}
     <div class="full"><button class="btn small" type="button" data-act="adrSave">Uložit zadavatele do adresáře</button></div></div>`;
-  const hlav = `<div class="form f4">${inp("Číslo vyúčtování", "cislo", { ph: P ? "VPU1/26, nebo PD" : "VTU1/26" })}${inp("Vystaveno dne", "vystaveno", { t: "date" })}${inp("Variabilní symbol", "vs")}${inp("Poskytnutá záloha (Kč)", "zaloha", { ph: "0", dec: 1 })}
+  const hlav = `<div class="form f4">${inp(jeFak(V) ? "Číslo faktury" : "Číslo vyúčtování", "cislo", { ph: jeFak(V) ? "číslo z tvojí řady faktur" : P ? "VPU26/26" : "VTU26/26" })}${inp("Vystaveno dne", "vystaveno", { t: "date" })}${inp("Variabilní symbol", "vs")}${inp("Poskytnutá záloha (Kč)", "zaloha", { ph: "0", dec: 1 })}
     ${druhPole(P)}${P ? sel("Směr překladu", "ev.zdo", [...new Set(["z VJ", "do VJ", V.ev.zdo || ""])].filter(Boolean).map(x => [x, { "z VJ": "z vietnamštiny do češtiny", "do VJ": "z češtiny do vietnamštiny" }[x] || x]), { re: 1 }) + inp("Počet listin", "listin", { dec: 1 }) : ""}${inp("Ve věci", "vec", { cls: "w2", ph: "---" })}</div>
     <h4>Úkon proveden na základě</h4>${V.zaklad.map((z, i) => `<div class="radek z4">${inp("Na základě", `zaklad.${i}.co`, { list: "dl_zak" })}${inp("Ze dne", `zaklad.${i}.dne`, { t: "date" })}${inp("Kdo zadal", `zaklad.${i}.kdo`, { ph: "prap. Jan Novák, inspektor" })}${del("zaklad", i)}</div>`).join("")}<button class="btn small" type="button" data-add="zaklad">+ Další podklad</button>`;
   const uk = V.ukony.map((u, i) => `<div class="blok"><div class="blok-h"><b>${V.ukony.length > 1 ? `Úkon ${i + 1}` : "Úkon"}</b><span>${out("uk" + i)}</span>${V.ukony.length > 1 ? del("ukony", i) : ""}</div><div class="form f4">
@@ -860,10 +883,10 @@ function prehledHtml() {
 /* ---------- nastavení ---------- */
 function nastaveniHtml() {
   const N = nast(), f = (l, k, o = {}) => `<label class="${o.cls || ""}">${l}<input type="text" id="n_${k}" value="${esc(o.v ?? N[k] ?? "")}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ""}></label>`;
-  return `<div class="settings"><form class="panel" id="nForm"><h3>Údaje tlumočníka</h3><div class="form">${f("Jméno a příjmení", "jmeno")}${f("Adresa", "adresa")}${f("IČ", "ic")}${f("DIČ", "dic")}${f("Číslo účtu", "ucet")}${f("Banka (za „vedený u“)", "banka")}${f("Průkaz tlumočníka (celá věta)", "prukaz", { cls: "full" })}${f("Průkaz překladatele (celá věta)", "prukazP", { cls: "full", ph: "Soudní překladatel s průkazem číslo … vydaným dne …" })}${f("DPH", "dph")}${f("Jazyk (2. pád)", "jazyk")}${f("Odkud se jezdí (do popisu trasy)", "start", { cls: "full", ph: "Průhonice (Na Sídlišti III)" })}</div>
+  return `<div class="settings"><form class="panel" id="nForm"><h3>Údaje tlumočníka</h3><div class="form">${f("Jméno a příjmení", "jmeno")}${f("Adresa", "adresa")}${f("IČ", "ic")}${f("DIČ", "dic")}${f("Číslo účtu", "ucet")}${f("Jméno majitele účtu", "majitel", { ph: N.jmeno || "když je jiné než jméno tlumočníka" })}${f("Banka (za „vedený u“)", "banka")}${f("Průkaz tlumočníka (celá věta)", "prukaz", { cls: "full" })}${f("Průkaz překladatele (celá věta)", "prukazP", { cls: "full", ph: "Soudní překladatel s průkazem číslo … vydaným dne …" })}${f("DPH", "dph")}${f("Jazyk (2. pád)", "jazyk")}${f("Odkud se jezdí (do popisu trasy)", "start", { cls: "full", ph: "Průhonice (Na Sídlišti III)" })}</div>
     <h3 class="mt">Sazby</h3><div class="form">${f("Hodina tlumočení (Kč)", "hod")}${f("Normostrana překladu (Kč)", "ns")}${f("Strana dalšího vyhotovení (Kč)", "vyhot")}${f("Čtvrthodina ztráty času (Kč)", "ctvrt")}${f("Spotřeba auta (l / 100 km)", "spotreba")}${f("Palivo (2. pád)", "phm")}
       <label class="full">Náhrada za auto podle data (každý řádek: platí od; Kč za km; Kč za litr)<textarea id="n_km" rows="4">${esc(N.km.map(x => `${dcz(x.od)}; ${cislo(x.zakl)}; ${cislo(x.cena)}`).join("\n"))}</textarea></label>${f("Předpis pro cestovní náhrady (text v tabulce)", "kmPredpis", { cls: "full" })}</div>
-    <h3 class="mt">Poslední použitá čísla</h3><p>Appka navrhne další v pořadí. Potom už pokračuje podle vlastních záznamů.</p><div class="form">${f("Číslo řádku v Excelu", "pradek", { v: N.posl.radek })}${f("Číslo STPU", "pstpu", { v: N.posl.stpu })}${f("Číslo vyúčtování VTU", "pcislo", { v: N.posl.cislo })}${f("Číslo vyúčtování VPU", "pcisloP", { v: N.posl.cisloP, ph: "VPU12/26" })}</div>
+    <h3 class="mt">Poslední použitá čísla</h3><p>Appka navrhne další v pořadí a pak pokračuje podle vlastních záznamů. V čísle STPU/37/987/2026/JK je 37 pořadí v roce (každý rok od 1), 987 průběžné číslo, které běží pořád, a 2026 rok.</p><div class="form">${f("Číslo řádku v Excelu", "pradek", { v: N.posl.radek })}${f("Číslo STPU", "pstpu", { v: N.posl.stpu })}${f("Číslo vyúčtování (VTU i VPU dohromady)", "pcislo", { v: N.posl.cislo, ph: "25/26" })}${f("Číslo faktury (firmy a jednotlivci)", "pfaktura", { v: N.posl.faktura, ph: "např. 2026012" })}</div>
     <h3 class="mt">Vlastní poznámky na výběr</h3><p>Poznámky ze vzoru už v appce jsou. Každou další napiš na nový řádek.</p><textarea id="n_pozn" rows="3" aria-label="Vlastní poznámky">${esc(N.pozn)}</textarea><h3 class="mt">Výstup</h3><div class="inline"><label><input type="checkbox" id="n_carka"${N.carka ? " checked" : ""}> Desetinná čárka v kopírovaném řádku (český Excel)</label><label><input type="checkbox" id="n_vse"${N.vse ? " checked" : ""}> Ve vyúčtování vypsat i nepoužité přirážky</label></div>
     <p class="err" id="n_err"></p><div class="actions"><button class="btn primary" type="submit">Uložit nastavení</button></div></form>
   <div class="panel"><h3>Instituce</h3><p>Výchozí se u nového vyúčtování vyplní sama. Další instituci přidáš při vyplňování tlačítkem „Uložit zadavatele do adresáře“.</p><div class="sheet">${adrAll().map(a => `<div class="row r-a"><span><span class="name">${esc(a.zad.zkratka || a.nazev)}</span><div class="sub">${esc(joinA([a.zad.ulice, a.zad.obec]))}</div></span><span class="c-btns"><button class="chip" type="button" data-act="adrDef" data-id="${a.id}" aria-pressed="${N.vychozi === a.id}">${N.vychozi === a.id ? "✓ výchozí" : "nastavit jako výchozí"}</button>${INST.some(i => i.id === a.id) ? "" : `<button class="x" type="button" data-act="adrDel" data-id="${a.id}" aria-label="Smazat">×</button>`}</span></div>`).join("")}</div></div>
@@ -872,11 +895,11 @@ function nastaveniHtml() {
 }
 const cislo = n => String(n ?? "").replace(".", ",");
 function ulozNastaveni() {
-  const N = nast(), o = { ...N, id: "nastaveni" }; for (const k of ["jmeno", "adresa", "ic", "dic", "ucet", "banka", "prukaz", "prukazP", "dph", "jazyk", "start", "phm", "kmPredpis"]) o[k] = val("n_" + k);
+  const N = nast(), o = { ...N, id: "nastaveni" }; for (const k of ["jmeno", "adresa", "ic", "dic", "ucet", "majitel", "banka", "prukaz", "prukazP", "dph", "jazyk", "start", "phm", "kmPredpis"]) o[k] = val("n_" + k);
   for (const k of ["hod", "ns", "vyhot", "ctvrt", "spotreba"]) { const x = num(val("n_" + k)); if (x == null || x < 0) return $("#n_err").textContent = "Sazby musí být čísla."; o[k] = x; }
   const km = []; for (const l of radky($("#n_km").value)) { const p = l.split(";").map(x => x.trim()), m = /^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})$/.exec(p[0] || ""), a = num(p[1]), b = num(p[2]); if (!m || a == null || b == null) return $("#n_err").textContent = `Řádek „${l}“ nemá tvar 1.6.2026; 5,90; 44,50.`; km.push({ od: `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`, zakl: a, cena: b }); }
   if (!km.length) return $("#n_err").textContent = "Doplň aspoň jednu sazbu za auto.";
-  o.km = km.sort((a, b) => a.od.localeCompare(b.od)); o.posl = { radek: num(val("n_pradek")) || 0, stpu: val("n_pstpu"), cislo: val("n_pcislo"), cisloP: val("n_pcisloP") }; o.pozn = $("#n_pozn").value.trim(); o.carka = $("#n_carka").checked; o.vse = $("#n_vse").checked;
+  o.km = km.sort((a, b) => a.od.localeCompare(b.od)); o.posl = { radek: num(val("n_pradek")) || 0, stpu: val("n_pstpu"), cislo: val("n_pcislo"), faktura: val("n_pfaktura"), v: 2 }; o.pozn = $("#n_pozn").value.trim(); o.carka = $("#n_carka").checked; o.vse = $("#n_vse").checked;
   save("nastaveni", o); renderAll(); toast("Nastavení uloženo.");
 }
 
@@ -900,14 +923,14 @@ document.addEventListener("input", e => {
   const t = e.target; if (t.id === "f_q") { UI.q = t.value; renderKeep(); return; }
   if (!V || !t.dataset.p) return; let v = t.type === "checkbox" ? t.checked : t.value; if (/\.uk$/.test(t.dataset.p)) v = +v;
   if (t.dataset.p === "cislo" && (!V.vs || V.vs === vsZ(V.cislo))) { V.vs = vsZ(v); const x = $('[data-p="vs"]'); if (x) x.value = V.vs; }
-  setP(t.dataset.p, v); touch(); if ("re" in t.dataset) rerender(); else paintLive();
+  setP(t.dataset.p, v); if (t.dataset.p === "typZad") srovnejCislo(V); touch(); if ("re" in t.dataset) rerender(); else paintLive();
 });
 document.addEventListener("change", e => {
   const t = e.target;
   if (t.id === "impFile" && t.files[0]) { const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (!d || !COLLS.some(c => Array.isArray(d[c]))) throw 0; const go = () => { replaceAll({ ...S, ...d }); toast("Nahráno."); }; S.vyuctovani.length && Array.isArray(d.vyuctovani) ? confirmDlg("Nahrát zálohu?", `Současná vyúčtování (${S.vyuctovani.length}) se nahradí těmi ze zálohy (${d.vyuctovani.length}).`, "Nahradit", go) : go(); } catch (x) { toast("Tohle není záloha z téhle appky."); } }; r.readAsText(t.files[0]); t.value = ""; return; }
   if (!V) return;
   if (t.id === "druhSel") { V.druhJ = t.value === "_"; V.druh = V.druhJ ? "" : t.value; touch(); rerender(V.druhJ ? "druh" : ""); return; }
-  if (t.id === "adrSel") { pouzijAdr(V, t.value); touch(); rerender(); }
+  if (t.id === "adrSel") { pouzijAdr(V, t.value); srovnejCislo(V); touch(); rerender(); }
   else if (t.dataset.cat && t.value !== "") { const l = t.dataset.cat, c = katalog(l)[+t.value]; V[l].push({ id: uid(), uk: 0, nazev: c[0], jedn: c[1], cena: c[2] || "", mn: 1, kat: c[3] || "" }); touch(); rerender(`${l}.${V[l].length - 1}.mn`); }
 });
 document.addEventListener("submit", e => { e.preventDefault(); if (e.target.id === "nForm") ulozNastaveni(); });
@@ -946,7 +969,7 @@ document.addEventListener("click", async e => {
   else if (a === "dup") { V = kopie(v); dirty = true; commit(); location.hash = "editor/" + V.id; toast("Nové vyúčtování podle předchozího. Doplň data a čísla."); }
   else if (a === "smaz") confirmDlg("Smazat vyúčtování?", `${v.cislo || "Bez čísla"}, ${v.zad.zkratka || v.zad.nazev || "bez zadavatele"}.`, "Smazat", () => { remove("vyuctovani", id); renderAll(); });
   else if (a === "typZmen") { openDlg(`<h3>Změnit šablonu</h3>${sablonyHtml(k => `data-act="typSet" data-k="${k}"`)}<div class="actions"><button class="btn" data-act="zavri">Zrušit</button></div>`, true); }
-  else if (a === "typSet") { const o = V.typ; V.typ = D.k; if (o !== D.k) { const c1 = dalsi(o, V.vystaveno.slice(0, 4) || today().slice(0, 4)), c2 = dalsi(D.k, V.vystaveno.slice(0, 4) || today().slice(0, 4)); const px = (/^(VTU|VPU)/i.exec(V.cislo || "") || [""])[0].toUpperCase(); if (!V.cislo || V.cislo === c1.cislo || (px && px !== TYPY[D.k].pref)) { const vz = !V.vs || V.vs === vsZ(V.cislo); V.cislo = c2.cislo; if (vz) V.vs = vsZ(V.cislo); } if (!jeP(D.k)) V.ukony.forEach(u => { if (!u.casy.length) u.casy.push({ druh: "t", od: "", do: "", popis: "" }); }); if (jeP(o) !== jeP(D.k)) { V.ukony.forEach(u => u.mn = ""); V.ev.zdo = jeP(D.k) ? "z VJ" : "obousměrně"; V.sekce.cesta = V.sekce.cas = !jeP(D.k); V.sekce.vyhot = false; V.sazba = ""; } } closeDlg(); touch(); rerender(); }
+  else if (a === "typSet") { const o = V.typ; V.typ = D.k; if (o !== D.k) { srovnejCislo(V); if (!jeP(D.k)) V.ukony.forEach(u => { if (!u.casy.length) u.casy.push({ druh: "t", od: "", do: "", popis: "" }); }); if (jeP(o) !== jeP(D.k)) { V.ukony.forEach(u => u.mn = ""); V.ev.zdo = jeP(D.k) ? "z VJ" : "obousměrně"; V.sekce.cesta = V.sekce.cas = !jeP(D.k); V.sekce.vyhot = false; V.sazba = ""; } } closeDlg(); touch(); rerender(); }
   else if (a === "zavri") closeDlg();
   else if (a === "adrSave") { if (!V.zad.nazev) return toast("Nejdřív vyplň název zadavatele."); const ex = S.adresar.find(x => x.id === V.adrId), r = { id: ex ? ex.id : INST.some(x => x.id === V.adrId) ? V.adrId : uid(), nazev: V.zad.nazev, typZad: V.typZad, zad: clone(V.zad), fakJina: V.fakJina, fak: clone(V.fak), ic: V.ic }; V.adrId = r.id; save("adresar", r); touch(); rerender(); toast(ex ? "Zadavatel v adresáři upraven." : "Zadavatel uložen do adresáře."); }
   else if (a === "adrDel") { const x = S.adresar.find(q => q.id === id); confirmDlg("Smazat z adresáře?", x.zad.zkratka || x.nazev, "Smazat", () => { remove("adresar", id); renderAll(); }); }
