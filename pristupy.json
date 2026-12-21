@@ -19,6 +19,18 @@
     "iv": "8bo3bJk3aBt1lIgE",
     "ct": "/SsUDEY8pEp6Y3N6JX1YxPaPVJuuzQLp2eUJ6QC7bkZSgAlaiya294wZPOtOwFp7ClnGhT0U/cAHxF5lYZRI1kXcG1Y2m0R5RgSDNnYtuMHYN35s6cvVb/tl5j2t6XoeNt5lGEEyOP55lgrjCLyX8Qyo56Zo2WGOOxqImvzz4caSOKWTohfjy2df6QFOXxmjs8D5KqCboz5C/0ij8p6PEkKRVFYwkGdcshVT7POp"
    }
+  },
+  {
+   "id": "mxxeadeo4dsh97",
+   "name": "Jirka",
+   "admin": false,
+   "added": "2026-12-21",
+   "box": {
+    "salt": "8lxUYVLYo5w+IHzrHTf8rg==",
+    "iter": 600000,
+    "iv": "/mA4YO+i3Vu36KaQ",
+    "ct": "LMN6MCNiPiD1x8pAyTWFjeuqj7ienIi/nCR3LDfiTq1kclOhED3A8eeZp0c4C8NCXfTJLHKE9AMCMS8buYhcFpys/96HcmxrPvP0Dc2V+u/lZNOhJ+F7pCA5C66JO/9cID14+G83QBlohgDCzZpleoSFLu/3YSVYLcfXPETTAs1/ySvxNYgI5vZ2m+dkHuhGju6EEFpAcrPlB0WhHB8a9GvYH+MXAmSvmXNmC82z"
+   }
   }
  ]
 }
