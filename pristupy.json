@@ -1,0 +1,24 @@
+{
+ "v": 1,
+ "app": "vyuctovani",
+ "data": {
+  "owner": "khiempham311",
+  "repo": "vyuctovani-data",
+  "branch": "main",
+  "path": "data.json"
+ },
+ "users": [
+  {
+   "id": "mxxe75l9n3bv92",
+   "name": "KhiemPham311",
+   "admin": true,
+   "added": "2026-12-21",
+   "box": {
+    "salt": "9OuIs3wh7uKSYfySFknW0A==",
+    "iter": 600000,
+    "iv": "UCk8u7gOGpRwcIDg",
+    "ct": "Be+AlfjpMQFFIktfUtq8cXnTvxHPjfOa7MBWpm4znzcLQm8GdNDjOMKE6pLeYPUcjipBoFulNDaZRSvKRAjyqVRqQ86asghq6h0TRGRM5qaKhtV5ImTRvr5Arcas+RuoBfFoX/vMVQYsKwxmO/zAnXZiWbPlqstEWZvuDEzBGYuwZTJjqzd2+mJ19IUsKKM6q2Rcy+31cmiqren9FrM6JSTPp7aidwlBqM1SCW02"
+   }
+  }
+ ]
+}
