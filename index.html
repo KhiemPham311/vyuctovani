@@ -205,6 +205,9 @@ input.zle{border-color:var(--bad);background:var(--bad-bg)}input:disabled{opacit
 .pzc{margin:6px 0}.pzc .chip{text-align:left}.souhrn .issues{margin-top:12px}
 .po{display:grid;grid-template-columns:9rem minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end}.po>b{align-self:center;font-size:.92rem}.po label:not(.chk),.po .lbl{display:grid;gap:4px;font-size:.84rem;font-weight:600;color:var(--muted)}.po .pevne{min-height:42px;display:flex;align-items:center;color:var(--ink);font-size:1rem}
 @media (max-width:640px){.po{grid-template-columns:1fr 1fr}.po>b{grid-column:1/-1}}
+.sabls{display:grid;grid-template-columns:3fr 2fr;gap:14px}.sabl{border-top:4px solid var(--brand)}.sabl+.sabl{border-top-color:var(--btn)}.sabl>h3{font-size:1.12rem}.kod{display:inline-block;background:var(--btn);color:var(--btn-ink);border-radius:4px;padding:1px 8px;font-size:.82em;letter-spacing:.04em}
+.sabl-t{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.sabl-t .card{align-content:start;font:inherit;color:inherit;background:var(--bg)}.dialog .sabl{margin-bottom:12px}
+@media (max-width:900px){.sabls{grid-template-columns:1fr}}
 #tisk{display:none}
 @media (max-width:900px){.typy4{grid-template-columns:1fr 1fr}.ed{grid-template-columns:minmax(0,1fr)}.souhrn{position:static}.f4{grid-template-columns:1fr 1fr}.r-v{grid-template-columns:minmax(0,1fr) auto}.r-v .num{display:none}.r-v .c-btns{grid-column:1/-1;justify-content:flex-start}}
 @media (max-width:480px){.typy4{grid-template-columns:1fr}.panel{padding:14px 12px}}
@@ -216,7 +219,7 @@ input.zle{border-color:var(--bad);background:var(--bad-bg)}input:disabled{opacit
 <header><div class="head-in">
   <div class="top">
     <div class="logo" aria-hidden="true">VTU</div>
-    <div class="title"><h1>Vyúčtování</h1><p>soudní tlumočník · vyúčtování a řádek do evidence</p></div>
+    <div class="title"><h1>Vyúčtování</h1><p>soudní tlumočník a překladatel · vyúčtování a řádek do evidence</p></div>
     <button class="sync" id="syncBadge" title="Stav ukládání" onclick="location.hash='nastaveni'"><i></i><span id="syncText">Načítám…</span></button>
   </div>
   <nav aria-label="Hlavní"><a href="#prehled" data-v="prehled">Vyúčtování</a><a href="#nastaveni" data-v="nastaveni">Nastavení</a></nav>
@@ -246,12 +249,18 @@ const TYPY = {
   T: { n: "Tlumočení", d: "Výslech, soudní jednání, podání vysvětlení. Hodinová sazba podle § 2.", col: "Y", pref: "VTU" },
   N: { n: "Tlumočení nahrávky", d: "Odposlech, zvukový nebo obrazový záznam. Předvyplní přirážku podle § 7 odst. 1 písm. d).", col: "Z", pref: "VTU" },
   R: { n: "Revizní tlumočení", d: "Kontrola cizího tlumočení. Sazba snížená o 70 % podle § 6.", col: "Y", pref: "VTU" },
-  P: { n: "Písemný překlad", d: "Účtuje se po normostranách podle § 3. Ve vzoru není, dokument je upravený podle něj.", col: "AA", pref: "" }
+  P: { n: "Překlad", d: "Účtuje se po normostranách (1800 znaků) podle § 3.", col: "AA", pref: "VPU" },
+  Q: { n: "Revizní překlad", d: "Kontrola cizího překladu. Sazba snížená o 70 % podle § 6.", col: "AA", pref: "VPU" }
 };
+const jeP = t => t === "P" || t === "Q", jeRev = t => t === "R" || t === "Q";
+const SABLONY = [["VTU", "Tlumočnický úkon", "hodiny, příprava, cestovné, ztráta času", ["T", "N", "R"]], ["VPU", "Překladatelský úkon", "normostrany, další vyhotovení, ověření, poštovné", ["P", "Q"]]];
+const sablonyHtml = act => SABLONY.map(([k, n, d, t]) => `<div class="panel sabl"><h3><span class="kod">${k}</span> ${n}</h3><p>${d}</p><div class="sabl-t">${t.map(x => `<button class="card" type="button" ${act(x)}><h3>${TYPY[x].n}</h3><span class="meta">${TYPY[x].d}</span></button>`).join("")}</div></div>`).join("");
 const SEKCE = [
   ["prirazky", "Přirážky a snížení", "§ 7 a § 9"], ["pausal", "Tisk, záznamy, nosiče", "paušály"], ["hotove", "Poštovné, parkovné, jiné", "§ 13"],
   ["cesta", "Cestovní výdaje", "§ 14"], ["cas", "Ztráta času", "§ 16"], ["konz", "Konzultant", "§ 18"]
 ];
+// cestovné a ztráta času ve vzoru VPU nejsou; ukážou se jen u starších překladů, které je mají zapnuté
+const sekceTypu = (typ, sekce) => jeP(typ) ? [...SEKCE.slice(0, 3), ["vyhot", "Další vyhotovení", "§ 15"], ...SEKCE.slice(3).filter(x => x[0] === "konz" || sekce[x[0]])] : SEKCE;
 const PCT = [
   ["71a", "§ 7 (1)", "a) za tlumočení zvlášť náročného projevu na přesnost nebo odbornost", 20],
   ["71b", "§ 7 (1)", "b) za tlumočení z / do asijského jazyka", 10],
@@ -266,7 +275,16 @@ const PCT = [
   ["92", "§ 9", "(2) za urychlené provedení tlumočení", 50]
 ];
 const PCT_NADPIS = { "§ 7 (1)": "§ 7 (1) - Zvýšená sazba", "§ 7 (2)": "§ 7 (2) - Zvýšená sazba", "§ 7 (3)": "§ 7 (3) - Zvýšená sazba", "§ 7 (4)": "§ 7 (4) - Snížená sazba", "§ 9": "§ 9 - Zvýšená sazba" };
-const pctText = (t, typ) => typ === "P" ? t.replace("tlumočení projevu zachyceného", "překlad projevu zachyceného").replace("za tlumočení", "za překlad").replace("provedení tlumočení", "provedení překladu") : t;
+const PCT_NADPIS_P = { ...PCT_NADPIS, "§ 7 (4)": "§ 7 (4) - Zvýšená sazba", "§ 7 (5)": "§ 7 (5) - Snížená sazba" };
+const PCT_P = {
+  "71a": ["§ 7 (1)", "a) za překlad zvlášť náročného projevu na přesnost nebo odbornost"], "71b": ["§ 7 (1)", "b) za překlad z / do asijského jazyka"],
+  "71c": ["§ 7 (1)", "c) za překlad s využitím technického zařízení pro přenos obrazu nebo zvuku"], "71d": ["§ 7 (1)", "d) za překlad projevu zachyceného zvukovým, obrazovým nebo zvukově-obrazovým záznamem"],
+  "72": ["§ 7 (2)", "(2) zvýšení z jiného důvodu než v (1)"], "72a": ["§ 7 (2)", "a) za překlad textu psaného rukou, neužívaným písmem, jinak těžko čitelného"],
+  "72b": ["§ 7 (2)", "b) za překlad zprostředkovaného textu nekvalitním přenosem nebo obrazem, psaného osobou s duševní poruchou, nebo je její projev těžko srozumitelný, nebo neovládá daný způsob dorozumívání dobře"],
+  "73": ["§ 7 (4)", "(4) překladatelský úkon provedený v den volna nebo pracovního klidu nebo v noční době"], "74": ["§ 7 (5)", "(5) překladatelský úkon jednoduchý opakující se"],
+  "91": ["§ 9", "(1) za mimořádně obtížný překlad"], "92": ["§ 9", "(2) za urychlené provedení překladu"]
+};
+const pctG = (k, g, typ) => jeP(typ) ? PCT_P[k][0] : g, pctT = (k, t, typ) => jeP(typ) ? PCT_P[k][1] : t;
 const PAUSAL = [
   ["Tisk čb strany formátu A4", "A4", 3], ["Tisk čb strany formátu A3", "A3", 6],
   ["Tisk barevný strany s obrazovým / barevným obsahem formátu A4", "A4", 17], ["Tisk barevný strany s obrazovým / barevným obsahem formátu A3", "A3", 35],
@@ -281,10 +299,16 @@ const HOTOVE = [
   ["Odměna za jazykovou korekturu hotového tlumočnického úkonu v písemné podobě", "Odměna za korektury jedné strany vietnamštiny", 100, "jine"],
   ["Náhrada za další vyhotovení", "ks", 0, "vyhot"], ["Jiný výdaj", "ks", 0, "jine"]
 ];
+const HOTOVE_P = [
+  ["poštovné za odeslání obálky C5 červený pruh", "částka z dokladu", 78, "post"], ["poštovné za odeslání malé obálky", "částka z dokladu", 38, "post"], ["poštovné za odeslání velké obálky", "částka z dokladu", 41, "post"],
+  ["Odměna za jazykovou korekturu hotového překladatelského úkonu", "Odměna za korektury jedné strany vietnamštiny", 100, "jine"],
+  ["pořízení fotokopií", "doklad", 0, "jine"], ["notářské ověření", "doklad", 0, "jine"], ["ověření Ministerstva spravedlnosti ČR", "doklad", 0, "jine"], ["Jiný výdaj", "ks", 0, "jine"]
+];
+const katalog = l => l === "pausal" ? PAUSAL : jeP(V.typ) ? HOTOVE_P : HOTOVE;
 const KAT = { post: "poštovné", park: "parkovné", vyhot: "další vyhotovení", jine: "jiné (jen v součtu)" };
 const CESTY = { auto: "Auto", jizdenka: "Jízdenka", taxi: "Taxi", jine: "Jiná doprava" };
 const CASY = ["ztráta času na cestě do místa tlumočení", "ztráta času na cestě z místa tlumočení", "ztráta času na cestě z/do místa tlumočení", "čekání na provedení úkonu (nad 30 minut)", "zrušení úkonu"];
-const DRUHY = { "výslech": "výslechu", "soudní jednání": "soudního jednání", "podání vysvětlení": "podání vysvětlení", "hlavní líčení": "hlavního líčení", "veřejné zasedání": "veřejného zasedání", "znalecká diagnostika": "znalecké diagnostiky", "ústní jednání": "ústního jednání", "konfrontace": "konfrontace", "výpis z rejstříku trestů": "výpisu z rejstříku trestů", "rodný list": "rodného listu", "oddací list": "oddacího listu", "rozsudek": "rozsudku", "usnesení": "usnesení", "smlouva": "smlouvy" };
+const DRUHY = { "výslech": "výslechu", "soudní jednání": "soudního jednání", "podání vysvětlení": "podání vysvětlení", "hlavní líčení": "hlavního líčení", "veřejné zasedání": "veřejného zasedání", "znalecká diagnostika": "znalecké diagnostiky", "ústní jednání": "ústního jednání", "konfrontace": "konfrontace", "výpis z rejstříku trestů": "výpisu z rejstříku trestů", "rodný list": "rodného listu", "oddací list": "oddacího listu", "rozsudek": "rozsudku", "usnesení": "usnesení", "smlouva": "smlouvy", "zahraniční pomoc": "v rámci zahraniční pomoci" };
 // poznámky ze vzoru, na výběr u jednotlivých částí
 const POZN = {
   odmena: [], pausal: [],
@@ -292,6 +316,8 @@ const POZN = {
   cesta: ["přiložena kopie velkého technického průkazu použitého vozidla", "přiložen originál jízdenky", "přiložen originál dokladu o zaplacení taxi"],
   cas: ["přiložena kopie velkého technického průkazu použitého vozidla"]
 };
+const POZN_P = { ...POZN, hotove: ["Poštovné uvedeno na obálce.", "Smlouva o dílo a doklad o zaplacení korektury přiložen.", "Doklady přiloženy.", "Sken dokladu přiložen."] };
+const poznVzor = k => (jeP(V.typ) ? POZN_P : POZN)[k] || [];
 // výchozí instituce (veřejné údaje úřadů); vlastní se ukládají do adresáře
 const FAK_KRPS = { nazev: "Policie České republiky", radky: "Krajské ředitelství policie Středočeského kraje", ulice: "Na Baních 1535", obec: "Praha - Zbraslav", psc: "15600" };
 const polic = (id, zkratka, utvar, ulice, obec, psc) => ({ id, nazev: "Policie České republiky", typZad: "OVM", ic: "75151481", fakJina: true, fak: FAK_KRPS, zad: { nazev: "Policie České republiky", radky: "Krajské ředitelství policie Středočeského kraje\n" + utvar, ulice, obec, psc, zkratka, tel: "", email: "" } });
@@ -299,17 +325,18 @@ const INST = [
   polic("a1", "Policie ČR, KŘP Stř. kraje, ÚO Mělník, OO Mělník", "Územní odbor Mělník\nObvodní oddělení Mělník", "Bezručova 2796", "Mělník", "27658"),
   polic("a2", "PČR, KRPSK ÚO Beroun, OOK", "Územní odbor Beroun\nOddělení obecné kriminality", "Tyršova 1635", "Beroun", "26605"),
   polic("a3", "PČR, KŘP Stř. kraje, ÚO Praha venkov - JIH, OO Jesenice", "Územní odbor Praha venkov - JIH\nObvodní oddělení Jesenice", "Vestecká 1400", "Jesenice", "25242"),
+  polic("a5", "PČR, KRPSK ÚO Kladno, OOK", "Územní odbor Kladno\nOddělení obecné kriminality", "Havířská 632", "Kladno", "27253"),
   { id: "a4", nazev: "Okresní soud v Kolíně", typZad: "OVM", ic: "00024520", fakJina: false, fak: {}, zad: { nazev: "Okresní soud v Kolíně", radky: "", ulice: "Kmochova 144", obec: "Kolín", psc: "28002", zkratka: "OS v Kolíně", tel: "", email: "" } }
 ];
 const ZAKLADY = ["opatření", "předvolání", "ústního předvolání", "usnesení", "telefonického zadání", "objednávky", "osobní žádosti"];
 
 // Výchozí nastavení. Osobní údaje tlumočníka sem nepatří (soubor je veřejný), nahrávají se v appce.
 const NAST_DEF = {
-  id: "nastaveni", jmeno: "", ic: "", dic: "", adresa: "", prukaz: "", ucet: "", banka: "", dph: "Nejsem plátce DPH.", jazyk: "vietnamského", start: "",
-  hod: 750, ns: 550, ctvrt: 50, spotreba: 5, phm: "nafty",
+  id: "nastaveni", jmeno: "", ic: "", dic: "", adresa: "", prukaz: "", prukazP: "", ucet: "", banka: "", dph: "Nejsem plátce DPH.", jazyk: "vietnamského", start: "",
+  hod: 750, ns: 550, vyhot: 30, ctvrt: 50, spotreba: 5, phm: "nafty",
   km: [{ od: "2026-01-01", zakl: 5.9, cena: 34.1 }, { od: "2026-06-01", zakl: 5.9, cena: 44.5 }],
   kmPredpis: "výpočet viz zákoník práce 262/2006 Sb. a vyhláška MPSV č. 573/2025 Sb. ve znění pozdějších předpisů",
-  carka: true, vse: false, vychozi: "", pozn: "", posl: { radek: 0, stpu: "", cislo: "" }
+  carka: true, vse: false, vychozi: "", pozn: "", posl: { radek: 0, stpu: "", cislo: "", cisloP: "" }
 };
 
 /* ---------- pomocné ---------- */
@@ -343,10 +370,10 @@ function kmSazba(nast, datum) {
 }
 
 function calc(V, N) {
-  const c = { typ: V.typ }, P = V.typ === "P", on = k => !!V.sekce[k];
+  const c = { typ: V.typ }, P = jeP(V.typ), on = k => !!V.sekce[k];
   c.zaklad = num(V.sazba) ?? (P ? num(N.ns) : num(N.hod)) ?? 0;
-  c.base = V.typ === "R" ? r2(c.zaklad * 0.3) : c.zaklad;
-  c.pctL = PCT.map(([k, g, t]) => ({ k, g, t, on: on("prirazky") && !!(V.pct[k] || {}).on, val: num((V.pct[k] || {}).val) ?? 0, popis: (V.pct[k] || {}).popis || "" }));
+  c.base = jeRev(V.typ) ? r2(c.zaklad * 0.3) : c.zaklad;
+  c.pctL = PCT.map(([k, g, t]) => ({ k, g: pctG(k, g, V.typ), t: pctT(k, t, V.typ), on: on("prirazky") && !!(V.pct[k] || {}).on, val: num((V.pct[k] || {}).val) ?? 0, popis: (V.pct[k] || {}).popis || "" }));
   c.pct = c.pctL.filter(x => x.on).reduce((s, x) => s + x.val, 0);
   c.rate = r2(c.base * (1 + c.pct / 100));
   c.ukony = V.ukony.map((u, i) => {
@@ -372,9 +399,13 @@ function calc(V, N) {
     const min = x.od && x.do ? minutes(x.od, x.do) : (num(x.min) ?? 0), j = Math.ceil(min / 15), sz = num(N.ctvrt) ?? 50;
     return { ...x, datum: dat(x), pol: pol(x), min, j, sz, kc: r2(j * sz) };
   }) : [];
+  c.vyhotL = P && on("vyhot") ? (V.vyhot || []).map(x => {
+    const u = c.ukony[Math.min(x.uk || 0, c.ukony.length - 1)], pocet = num(x.pocet) ?? 0, st = num(x.stran) ?? u.mn, sz = num(x.sazba) ?? num(N.vyhot) ?? 0;
+    return { ...x, datum: dat(x), pol: pol(x), u, pocet, st, sz, jc: r2(pocet * sz), kc: r2(pocet * sz * st) };
+  }) : [];
   const sum = l => r2(l.reduce((s, x) => s + x.kc, 0));
-  c.pausal = sum(c.pausalL); c.hotove = sum(c.hotoveL); c.cesta = sum(c.cestaL); c.cas = sum(c.casL);
-  c.nahrady = r2(c.pausal + c.hotove + c.cesta + c.cas);
+  c.pausal = sum(c.pausalL); c.hotove = sum(c.hotoveL); c.cesta = sum(c.cestaL); c.cas = sum(c.casL); c.vyhot = sum(c.vyhotL);
+  c.nahrady = r2(c.pausal + c.hotove + c.cesta + c.cas + c.vyhot);
   c.celkem = r2(c.odmena + c.nahrady);
   c.zaloha = num(V.zaloha) ?? 0; c.uhrada = r2(c.celkem - c.zaloha);
   const kat = k => r2(c.hotoveL.filter(x => x.kat === k).reduce((s, x) => s + x.kc, 0));
@@ -394,15 +425,16 @@ const COLS = [
   ["vše zapsáno do systému dne"], [""], ["storno"], ["kdy"], ["proč"]
 ];
 const colName = i => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : "") + String.fromCharCode(65 + i % 26);
+const smerText = (V, N) => { const j = N.jazyk || "cizího", z = String((V.ev || {}).zdo || ""); return /^do/i.test(z) ? `překlad do ${j} z českého jazyka` : /^z(?!\s*\/)/i.test(z) ? `překlad z ${j} do českého jazyka` : `překlad z/do ${j} z/do českého jazyka`; };
 function trasa(V, N, jednou) { const k = joinA([V.zad.obec, V.zad.ulice ? `(${V.zad.ulice})` : ""], " "); return !N.start || !V.zad.obec ? "" : jednou ? `cesta ${N.start} – ${k}` : `cesta tam a zpět, ${N.start} – ${k} – ${N.start}`; }
 function autoPopis(V, N) {
   const co = String(V.druh || "").trim(), z = V.zaklad[0] || {};
-  const sl = { T: "tlumočení", N: "tlumočení nahrávky", R: "revizní tlumočení", P: "překlad" }[V.typ];
+  const sl = { T: "tlumočení", N: "tlumočení nahrávky", R: "revizní tlumočení", P: "překlad", Q: "revizní překlad" }[V.typ];
   const g = DRUHY[co.toLowerCase()];
   return [sl + (co ? (g ? " " + g : " – " + co) : ""), z.co ? `na základě ${z.co}` : "", z.dne ? `ze dne ${dcz(z.dne)}` : "", z.kdo].filter(Boolean).join(" ").trim();
 }
 function radekData(V, N) {
-  const c = calc(V, N), e = V.ev || {}, z = V.zad, ovm = V.typZad === "OVM", P = V.typ === "P", r = Array(54).fill(null);
+  const c = calc(V, N), e = V.ev || {}, z = V.zad, ovm = V.typZad === "OVM", P = jeP(V.typ), r = Array(54).fill(null);
   const S_ = v => { const t = String(v ?? "").replace(/\s+/g, " ").trim(); return t ? { t: "s", v: t } : null; };
   const n = v => v == null || v === "" ? null : { t: "n", v: r2(v) }, d = v => v ? { t: "d", v } : null;
   const cislice = v => { const t = String(v || "").replace(/^\+|\s/g, ""); return /^\d{4,14}$/.test(t) && t[0] !== "0" ? { t: "n", v: +t } : S_(v); };
@@ -416,7 +448,7 @@ function radekData(V, N) {
   const posl = V.ukony.map(u => u.datum).filter(Boolean).sort().pop(); set("X", d(posl)); set(TYPY[V.typ].col, n(1));
   set("AB", S_(e.zdo)); set("AC", S_(e.popis || autoPopis(V, N)));
   if (P) { const zn = V.ukony.reduce((s, u) => s + (num(u.znaku) || 0), 0), st = V.ukony.reduce((s, u) => s + (num(u.stran) || 0), 0); set("AE", zn ? n(zn) : null); set("AF", st ? n(st) : null); set("AG", n(c.mn)); } else set("AD", n(c.mn));
-  set("AH", n(c.odmena)); set("AI", n(c.pausal)); set("AJ", n(c.kat.post)); set("AK", n(c.cesta)); set("AL", n(c.kat.park)); set("AM", n(c.cas)); set("AN", n(c.kat.vyhot)); set("AO", n(c.nahrady)); set("AP", n(c.celkem)); set("AQ", d(V.vystaveno));
+  set("AH", n(c.odmena)); set("AI", n(c.pausal)); set("AJ", n(c.kat.post)); set("AK", n(c.cesta)); set("AL", n(c.kat.park)); set("AM", n(c.cas)); set("AN", n(c.kat.vyhot + c.vyhot)); set("AO", n(c.nahrady)); set("AP", n(c.celkem)); set("AQ", d(V.vystaveno));
   set("AR", n(num(e.priznano))); set("AS", d(e.priznanoDne)); set("AT", n(num(e.uhrazeno))); set("AU", d(e.uhrazenoDne)); set("AV", S_(V.cislo)); set("AX", d(e.zapsano)); set("AZ", jeStorno(V) ? (!e.storno || e.storno === true ? n(1) : S_(e.storno)) : null); set("BA", d(e.stornoDne)); set("BB", S_(e.stornoProc));
   return r;
 }
@@ -432,8 +464,8 @@ const radekTsv = (r, carka) => r.map(x => bunkaText(x, carka)).join("\t");
 const pf = p => p % 1 ? "%1" : "%";
 const DW = [7.5, 10.5, 22, 12, 12.5, 8, 9, 9, 9, 10, 11.5];
 function dokument(V, N) {
-  const c = calc(V, N); for (const k of ["pausalL", "hotoveL", "cestaL", "casL"]) c[k] = c[k].filter(x => x.kc);   // prázdné řádky se netisknou
-  const P = V.typ === "P", on = k => !!V.sekce[k], rows = [], L = "ABCDEFGHIJK";
+  const c = calc(V, N); for (const k of ["pausalL", "hotoveL", "cestaL", "casL", "vyhotL"]) c[k] = c[k].filter(x => x.kc);   // prázdné řádky se netisknou
+  const P = jeP(V.typ), on = k => !!V.sekce[k], rows = [], L = "ABCDEFGHIJK";
   const adj = P ? "překladatelsk" : "tlumočnick", osoba = P ? "překladatel" : "tlumočník", co = P ? "překladu" : "tlumočení";
   // buňka: [sloupec, počet sloupců, hodnota, styl, formát, vzorec]
   const row = (cells, o = {}) => { rows.push({ cells: cells.map(([a, s, v, k = "", n = "", f = ""]) => ({ c: L.indexOf(a), s, v, k, n, f })), ...o }); return rows.length; };
@@ -446,7 +478,7 @@ function dokument(V, N) {
   row([["A", 4, "Spisová značka u zadavatele:", "b"], ["E", 7, V.spis || "", "b c big"]]);
   row([["A", 11, `Vyúčtování odměn a náhrad za ${adj}é úkony provedené soudním ${P ? "překladatelem" : "tlumočníkem"};`, "b"]]);
   row([["A", 8, "vyúčtování číslo:", "b"], ["I", 3, V.cislo || "", "b r"]]);
-  row([["A", 11, "Na základě § 29 - § 32 zákona č. 354/2019 Sb. ve znění zákona č. 166/2020 Sb."]]);
+  row([["A", 11, `Na základě § 29 - § 32 zákona č. 354/2019 Sb. ve znění ${P ? "pozdějších předpisů" : "zákona č. 166/2020 Sb."}.`.replace("Sb..", "Sb.")]]);
   row([["A", 11, "dle vyhlášky č. 507/2020 Sb., o odměně a náhradách soudního tlumočníka a soudního překladatele"]]);
   row([["A", 11, "dle dalších prováděcích výkladů Ministerstva spravedlnosti České republiky"]]);
   const zak = V.zaklad.filter(x => x.co || x.dne || x.kdo).map(x => "_ " + joinA([joinA([x.co, x.dne ? "ze dne " + dcz(x.dne) : ""], " "), x.kdo]));
@@ -471,19 +503,21 @@ function dokument(V, N) {
     });
   }
   H(`1. Odměna za ${adj}é úkony dle § 29 zákona č. 354/2019 Sb.`);
-  H2({ T: "§ 2 - Základní výše odměny dle § 2 vyhlášky č. 507/2020 Sb.", N: "§ 2 - Základní výše odměny dle § 2 vyhlášky č. 507/2020 Sb.", R: "§ 6 - Snížená odměna za revizní tlumočení dle § 6 vyhlášky č. 507/2020 Sb.", P: "§ 3 - Základní výše odměny dle § 3 vyhlášky č. 507/2020 Sb." }[V.typ]);
-  heads([["A", 1, "Položka č."], ["B", 1, `Datum ${co} / odeslání úkonu`], ["C", 1, "Druh úkonu"], ["D", 1, `Číslo úkonu v ${adj}ém deníku`], ["E", 2, "Číslo úkonu v evidenci úkonů"], ["G", 1, P ? "Počet normo- stran" : "Hodiny přípravy a tlumočení"], ["H", 1, P ? "Základní sazba v Kč / NS" : "Základní sazba v Kč / hod."], ["I", 1, "Celkové zvýšení a snížení"], ["J", 1, "Výsledná sazba"], ["K", 1, "Cena celkem v Kč"]]);
+  const nadpis = { T: "§ 2 - Základní výše odměny dle § 2 vyhlášky č. 507/2020 Sb.", N: "§ 2 - Základní výše odměny dle § 2 vyhlášky č. 507/2020 Sb.", R: "§ 6 - Snížená odměna za revizní tlumočení dle § 6 vyhlášky č. 507/2020 Sb.", P: "§ 3 - Základní výše odměny dle § 3 vyhlášky č. 507/2020 Sb.", Q: "§ 6 - Snížená odměna za revizní překladatelský úkon dle § 6 vyhlášky č. 507/2020 Sb." }[V.typ];
+  if (P && num(V.listin)) row([["A", 7, nadpis, "b"], ["H", 2, "Počet listin:", "b r"], ["J", 1, num(V.listin), "b c box", "g"]], keep); else H2(nadpis);
+  if (P) heads([["A", 1, "Položka č."], ["B", 1, V.typ === "Q" ? "Datum odeslání úkonu" : "Datum dokončení úkonu"], ["C", 1, "Druh úkonu"], ["D", 1, "Číslo úkonu v evidenci úkonů"], ["E", 1, "Počet znaků včetně mezer"], ["F", 1, "Číslo úkonu v deníku"], ["G", 1, "Počet účto- vaných stran"], ["H", 1, V.typ === "Q" ? "Snížená sazba v Kč / strana" : "Základní sazba v Kč / strana"], ["I", 1, "Celkové zvýšení a snížení"], ["J", 1, "Výsledná sazba"], ["K", 1, "Cena celkem v Kč"]]);
+  else heads([["A", 1, "Položka č."], ["B", 1, `Datum ${co} / odeslání úkonu`], ["C", 1, "Druh úkonu"], ["D", 1, `Číslo úkonu v ${adj}ém deníku`], ["E", 2, "Číslo úkonu v evidenci úkonů"], ["G", 1, P ? "Počet normo- stran" : "Hodiny přípravy a tlumočení"], ["H", 1, P ? "Základní sazba v Kč / NS" : "Základní sazba v Kč / hod."], ["I", 1, "Celkové zvýšení a snížení"], ["J", 1, "Výsledná sazba"], ["K", 1, "Cena celkem v Kč"]]);
   const f0 = nx(), pctCells = [];
-  const jaz = N.jazyk || "cizího", dflt = { T: `tlumočení z/do ${jaz} z/do českého jazyka včetně tlumočnické přípravy`, N: `tlumočení nahrávky z ${jaz} do českého jazyka včetně tlumočnické přípravy`, R: "snížení základní sazby za provedení revizního tlumočnického úkonu", P: `překlad z/do ${jaz} z/do českého jazyka` }[V.typ];
-  c.ukony.forEach((u, i) => { const r = nx(); row([["A", 1, i + 1, "box c", "g"], ["B", 1, u.datum, "box c", "d"], ["C", 1, u.popis || dflt, "box s"], ["D", 1, u.denik || "", "box c s"], ["E", 2, u.evid || "", "box c s"], ["G", 1, u.mn, "box c", "g", P ? "" : hodRef[i]], ["H", 1, c.base, "box c", "g", V.typ === "R" ? `${c.zaklad}*0.3` : ""], ["I", 1, c.pct / 100, "box c", pf(c.pct), "PCT"], ["J", 1, c.rate, "box r", "0.00", `ROUND(H${r}*(I${r}+1),2)`], ["K", 1, u.cena, "box r", "0.00", `J${r}*G${r}`]]); pctCells.push(rows[r - 1].cells[7]); });
+  const jaz = N.jazyk || "cizího", dflt = { T: `tlumočení z/do ${jaz} z/do českého jazyka včetně tlumočnické přípravy`, N: `tlumočení nahrávky z ${jaz} do českého jazyka včetně tlumočnické přípravy`, R: "snížení základní sazby za provedení revizního tlumočnického úkonu", P: smerText(V, N), Q: "revize: " + smerText(V, N) }[V.typ];
+  c.ukony.forEach((u, i) => { const r = nx(); row([["A", 1, i + 1, "box c", "g"], ["B", 1, u.datum, "box c", "d"], ["C", 1, u.popis || dflt, "box s"], ...(P ? [["D", 1, u.evid || "", "box c s"], ["E", 1, num(u.znaku) || "", "box c", "g"], ["F", 1, u.denik || "", "box c s"]] : [["D", 1, u.denik || "", "box c s"], ["E", 2, u.evid || "", "box c s"]]), ["G", 1, u.mn, "box c", "g", P ? "" : hodRef[i]], ["H", 1, c.base, "box c", "g", jeRev(V.typ) ? `${c.zaklad}*0.3` : ""], ["I", 1, c.pct / 100, "box c", pf(c.pct), "PCT"], ["J", 1, c.rate, "box r", "0.00", `ROUND(H${r}*(I${r}+1),2)`], ["K", 1, u.cena, "box r", "0.00", `J${r}*G${r}`]]); pctCells.push(rows[r - 1].cells.find(q => q.f === "PCT")); });
   const kOdm = suma(f0, V.pozn.odmena); setK(kOdm, c.odmena);
   const used = c.pctL.filter(x => on("prirazky") && (x.on || N.vse));
   if (used.length) {
     row([["A", 11, "Výpočet celkové procentní míry:", "b"]], keep);
     const p0 = nx(); let g = "";
     used.forEach(x => {
-      if (x.g !== g) { g = x.g; row([["A", 11, `${PCT_NADPIS[g]} za ${adj}ý úkon dle ${g.replace(/ \(.*/, "")} vyhlášky č. 507/2020 Sb.`]], keep); }
-      row([["B", 8, pctText(x.t, V.typ)], ["J", 1, x.on ? x.val / 100 : "", "box r", x.on ? pf(x.val) : ""]], keep);
+      if (x.g !== g) { g = x.g; row([["A", 11, `${(P ? PCT_NADPIS_P : PCT_NADPIS)[g]} za ${adj}ý úkon dle ${g.replace(/ \(.*/, "")} vyhlášky č. 507/2020 Sb.`]], keep); }
+      row([["B", 8, x.t], ["J", 1, x.on ? x.val / 100 : "", "box r", x.on ? pf(x.val) : ""]], keep);
       if (x.popis || x.k === "71b") row([["B", 8, "Popis: " + (x.popis || `${P ? "překlad" : "tlumočení"} z / do ${jaz} jazyka`), "i"]], keep);
     });
     const p1 = nx() - 1, t = row([["G", 3, "CELKEM", "b r"], ["J", 1, c.pct / 100, "b r box", pf(c.pct), `SUM(J${p0}:J${p1})`]]);
@@ -516,19 +550,25 @@ function dokument(V, N) {
     const a = nx(); c.casL.forEach(x => { const r = nx(); row([["A", 1, x.pol, "box c", "g"], ["B", 1, x.datum, "box c", "d"], ["C", 1, x.druh, "box s"], ["D", 1, x.od && x.do ? x.od : "", "box c", "t"], ["E", 1, x.od && x.do ? x.do : "", "box c", "t"], ["F", 1, x.min, "box c", "g"], ["G", 1, 15, "box c", "g"], ["H", 1, r2(x.min / 15), "box c", "g", `F${r}/G${r}`], ["I", 1, x.j, "box c", "g", `ROUNDUP(H${r},0)`], ["J", 1, x.sz, "box r", "0.00"], ["K", 1, x.kc, "box r", "0.00", `I${r}*J${r}`]]); });
     const k = suma(a, V.pozn.cas); setK(k, c.cas); kn.push(k);
   }
+  if (c.vyhotL.length) {
+    H("§ 15 (2) - Náhrada za další vyhotovení");
+    heads([["A", 1, "Položka č."], ["B", 1, "Datum dokončení úkonu"], ["C", 1, "Druh úkonu"], ["D", 1, "Číslo úkonu v evidenci úkonů"], ["E", 1, "Počet dalších vyhotovení"], ["F", 2, "Číslo úkonu v deníku"], ["H", 1, "Počet účto- vaných stran"], ["I", 1, "Sazba za stranu"], ["J", 1, "Výsledná sazba"], ["K", 1, "Cena celkem v Kč"]]);
+    const a = nx(); c.vyhotL.forEach(x => { const r = nx(); row([["A", 1, x.pol, "box c", "g"], ["B", 1, x.datum, "box c", "d"], ["C", 1, x.u.popis || smerText(V, N), "box s"], ["D", 1, x.u.evid || "", "box c s"], ["E", 1, x.pocet, "box c", "g"], ["F", 2, x.denik || x.u.denik || "", "box c s"], ["H", 1, x.st, "box c", "g"], ["I", 1, x.sz, "box c", "g"], ["J", 1, x.jc, "box r", "0.00", `E${r}*I${r}`], ["K", 1, x.kc, "box r", "0.00", `ROUND(J${r}*H${r},2)`]]); });
+    const k = suma(a, V.pozn.vyhot); setK(k, c.vyhot); kn.push(k);
+  }
   if (on("konz")) { H("§ 18 - Náhrada za konzultanta"); row([["A", 11, `Konzultant ${V.konzNe ? "nebyl" : "byl"} k ${adj}ému úkonu přibrán.${V.konzPopis ? " " + V.konzPopis : ""}`]]); }
 
   gap(); gap();
   const b = nx(), kn2 = [`K${kOdm}`, ...kn.map(x => "K" + x)], platba = [];
-  platba.push([`Příjmení a jméno: ${N.jmeno}`, ""], [joinA([N.ic ? "IČ: " + N.ic : "", N.dic ? "DIČ: " + N.dic : ""]), ""], [`Adresa: ${N.adresa}`, ""], [N.prukaz, ""], [N.ucet ? `Odměnu poukažte, prosím, na účet číslo: ${N.ucet}${N.banka ? ", vedený u " + N.banka : ""}` : "", ""], [N.ucet ? `majitel účtu: ${N.jmeno}. ${N.dph}` : N.dph, ""], [`pod variabilním symbolem: ${V.vs || ""}`, "b"]);
+  platba.push([`Příjmení a jméno: ${N.jmeno}`, ""], [joinA([N.ic ? "IČ: " + N.ic : "", N.dic ? "DIČ: " + N.dic : ""]), ""], [`Adresa: ${N.adresa}`, ""], [P ? N.prukazP : N.prukaz, ""], [N.ucet ? `Tlumočné poukažte, prosím, na účet číslo: ${N.ucet}${N.banka ? ", vedený u " + N.banka : ""}` : "", ""], [N.ucet ? `majitel účtu: ${N.jmeno}. ${N.dph}` : N.dph, ""], [`pod variabilním symbolem: ${V.vs || ""}`, "b"]);
   const pr2 = [
-    [`${P ? "Překladné" : "Tlumočné"} celkem v Kč`, c.celkem, kn2.join("+"), "b"], ["Základ daně u plátců DPH", "---"], ["Výše DPH", "---"],
+    ["Tlumočné celkem v Kč", c.celkem, kn2.join("+"), "b"], ["Základ daně u plátců DPH", "---"], ["Výše DPH", "---"],
     c.zaloha ? ["Poskytnutá záloha", c.zaloha, ""] : ["Záloha nebyla poskytnuta.", "---"],
     ["K úhradě celkem v Kč", c.uhrada, c.zaloha ? `K${b + 1}-K${b + 4}` : `K${b + 1}`, "b"], ["Z toho odměna:", c.odmena, `K${kOdm}`], ["Z toho náhrady:", c.nahrady, `K${b + 1}-K${b + 6}`]];
   row([["A", 7, `Fakturační a platební údaje ${osoba}${P ? "e" : "a"}`, "b u"]], keep);
   for (let i = 0; i < 7; i++) { const x = pr2[i], q = typeof x[1] === "number"; row([["A", 7, platba[i][0], platba[i][1]], ["H", 3, x[0], "box " + (x[3] || "")], ["K", 1, x[1], "box r " + (x[3] || ""), q ? "0.00" : "", x[2] || ""]], keep); }
   gap(); gap(); gap();
-  row([["A", 6, `podpis a razítko účtujícího ${P ? "překladatele" : "tlumočníka"}`, "sig c"]]);
+  row([["A", 6, `podpis a razítko účtujícího ${P ? "soudního překladatele (IČ)" : "tlumočníka"}`, "sig c"]]);
   return { rows, c };
 }
 
@@ -647,7 +687,7 @@ function dalsi(typ, rok) {
   const radek = Math.max(num(p.radek) || 0, ...all.map(v => num((v.ev || {}).radek) || 0)) + 1;
   let best = null; for (const s of [p.stpu, ...all.map(v => (v.ev || {}).stpu)]) { const m = /^(\D*)(\d+)\/(\d+)\/(\d{4})(.*)$/.exec(s || ""); if (m && (!best || +m[3] > +best[3])) best = m; }
   const stpu = best ? `${best[1]}${+best[2] + 1}/${+best[3] + 1}/${rok}${best[5]}` : "";
-  const pref = TYPY[typ].pref; let mx = 0; for (const s of [p.cislo, ...all.map(v => v.cislo)]) { const m = /^([A-Za-z]+)\s*(\d+)\/(\d{2,4})$/.exec(s || ""); if (m && m[1].toUpperCase() === pref && m[3].slice(-2) === yy) mx = Math.max(mx, +m[2]); }
+  const pref = TYPY[typ].pref; let mx = 0; for (const s of [p.cislo, p.cisloP, ...all.map(v => v.cislo)]) { const m = /^([A-Za-z]+)\s*(\d+)\/(\d{2,4})$/.exec(s || ""); if (m && m[1].toUpperCase() === pref && m[3].slice(-2) === yy) mx = Math.max(mx, +m[2]); }
   return { radek, stpu, cislo: pref ? `${pref}${mx + 1}/${yy}` : "" };
 }
 const novyUkon = P => ({ id: uid(), datum: "", casy: P ? [] : [{ druh: "t", od: "", do: "", popis: "" }], mn: "", popis: "", denik: "", evid: "", znaku: "", stran: "" });
@@ -656,32 +696,34 @@ const adrAll = () => [...S.adresar, ...INST.filter(i => !S.adresar.some(a => a.i
 function pouzijAdr(v, id) { const a = adrAll().find(x => x.id === id); v.adrId = a ? id : ""; v.typZad = a ? a.typZad : v.typZad; v.zad = { ...novaAdr(), ...clone(a ? a.zad : {}) }; v.fakJina = !!(a && a.fakJina); v.fak = { ...novaAdr(), ...clone((a && a.fak) || {}) }; v.ic = a ? a.ic || "" : ""; return v; }
 function nove(typ) { const v = noveZaklad(typ); v.vs = vsZ(v.cislo); return nast().vychozi ? pouzijAdr(v, nast().vychozi) : v; }
 function noveZaklad(typ) {
-  const d = today(), n = dalsi(typ, d.slice(0, 4)), P = typ === "P", pct = {}; PCT.forEach(([k, , , v]) => pct[k] = { on: k === "71b" || (typ === "N" && k === "71d"), val: v, popis: "" });
-  return { id: uid(), typ, stav: "rozpracovano", sekce: { prirazky: true, pausal: false, hotove: false, cesta: !P, cas: !P, konz: false }, cislo: n.cislo, spis: "", vystaveno: d, vec: "", druh: "", typZad: "OVM", narozeni: "", ic: "", zad: novaAdr(), fakJina: false, fak: novaAdr(), zaklad: [{ co: "opatření", dne: "", kdo: "" }],
-    ukony: [novyUkon(P)], sazba: "", pct, pausal: [], hotove: [], cesty: [{ id: uid(), uk: 0, datum: "", typ: "auto", km: "", popis: "" }], cas: [{ id: uid(), uk: 0, datum: "", druh: CASY[2], od: "", do: "", min: "" }], pozn: {}, vs: "", zaloha: "", ev: { radek: n.radek, stpu: n.stpu, zdo: P ? "z VJ" : "obousměrně" } };
+  const d = today(), n = dalsi(typ, d.slice(0, 4)), P = jeP(typ), pct = {}; PCT.forEach(([k, , , v]) => pct[k] = { on: k === "71b" || (typ === "N" && k === "71d"), val: v, popis: "" });
+  return { id: uid(), typ, stav: "rozpracovano", sekce: { prirazky: true, vyhot: false, pausal: false, hotove: false, cesta: !P, cas: !P, konz: false }, cislo: n.cislo, spis: "", vystaveno: d, vec: "", druh: "", typZad: "OVM", narozeni: "", ic: "", zad: novaAdr(), fakJina: false, fak: novaAdr(), zaklad: [{ co: "opatření", dne: "", kdo: "" }],
+    ukony: [novyUkon(P)], sazba: "", pct, pausal: [], hotove: [], vyhot: [], listin: "", cesty: [{ id: uid(), uk: 0, datum: "", typ: "auto", km: "", popis: "" }], cas: [{ id: uid(), uk: 0, datum: "", druh: CASY[2], od: "", do: "", min: "" }], pozn: {}, vs: "", zaloha: "", ev: { radek: n.radek, stpu: n.stpu, zdo: P ? "z VJ" : "obousměrně" } };
 }
 function kopie(v) {
   const n = clone(v), d = today(), x = dalsi(v.typ, d.slice(0, 4)); n.id = uid(); delete n.vytvoreno; n.stav = "rozpracovano"; n.cislo = x.cislo; n.vystaveno = d; n.vs = vsZ(n.cislo); n.zaloha = ""; n.spis = "";
   n.zaklad.forEach(z => z.dne = ""); n.ukony.forEach(u => Object.assign(u, { datum: "", evid: "", denik: "", mn: "", znaku: "", stran: "", casy: u.casy.map(c => ({ ...c, od: "", do: "" })) }));
-  [...n.pausal, ...n.hotove, ...n.cesty, ...n.cas].forEach(r => { r.datum = ""; }); n.cesty.forEach(r => { r.zakl = r.phm = ""; });
+  n.vyhot = n.vyhot || []; [...n.pausal, ...n.hotove, ...n.cesty, ...n.cas, ...n.vyhot].forEach(r => { r.datum = ""; }); n.cesty.forEach(r => { r.zakl = r.phm = ""; });
   n.ev = { radek: x.radek, stpu: x.stpu, zdo: (v.ev || {}).zdo || "" }; return n;
 }
 
 /* ---------- kontroly ---------- */
 function kontroly(v) {
   const N = nast(), c = calc(v, N), o = [], w = m => o.push(["warn", m]), e = m => o.push(["err", m]);
+  if (jeP(v.typ) && !N.prukazP) w("V Nastavení chybí průkaz překladatele, ve vyúčtování by ten řádek byl prázdný.");
   if (!N.jmeno || !N.ucet) e("V Nastavení chybí údaje tlumočníka (jméno, účet). Ve vyúčtování by zůstaly prázdné.");
   if (!v.zad.nazev) e("Chybí zadavatel."); if (!v.spis && v.typZad === "OVM") w("Chybí spisová značka zadavatele.");
-  if (v.typ !== "P" && !v.cislo) w("Chybí číslo vyúčtování.");
+  if (!v.cislo) w("Chybí číslo vyúčtování.");
   if (v.cislo && /\d/.test(v.cislo) && S.vyuctovani.some(x => x.id !== v.id && x.cislo === v.cislo)) e(`Číslo ${v.cislo} už má jiné vyúčtování.`);
   if (S.vyuctovani.some(x => x.id !== v.id && v.ev.stpu && (x.ev || {}).stpu === v.ev.stpu)) e(`Číslo ${v.ev.stpu} už má jiný záznam.`);
   prekryvy(v, N, S.vyuctovani).forEach(x => e(x.t));
   useky(v, N).forEach(x => { if (x.min > 720) w(`${x.co}: konec je dřív než začátek, počítá se přes půlnoc (${cisl(x.min / 60)} h). Zkontroluj časy.`); });
-  c.ukony.forEach((u, i) => { const k = c.ukony.length > 1 ? ` u úkonu ${i + 1}` : ""; if (!u.datum) w("Chybí datum" + k + "."); if (!u.mn) e((v.typ === "P" ? "Chybí počet normostran" : "Chybí účtované hodiny") + k + "."); });
+  c.ukony.forEach((u, i) => { const k = c.ukony.length > 1 ? ` u úkonu ${i + 1}` : ""; if (!u.datum) w("Chybí datum" + k + "."); if (!u.mn) e((jeP(v.typ) ? "Chybí počet normostran" : "Chybí účtované hodiny") + k + "."); });
   const s72 = c.pctL.filter(x => x.on && x.g === "§ 7 (2)").reduce((s, x) => s + x.val, 0); if (s72 > 30) w(`Podle § 7 odst. 2 jde zvýšit nejvýš o 30 %, teď je tam ${s72} %.`);
   c.pctL.forEach(x => { const max = PCT.find(p => p[0] === x.k)[3]; if (x.on && max > 0 && x.val > max) w(`${x.g}: ${x.val} % je víc než maximum ${max} %.`); });
   c.casL.forEach(x => { if (/čekání/.test(x.druh) && x.min > 0 && x.min <= 30) w("Čekání se podle § 16 hradí, jen když je delší než 30 minut."); });
   c.cestaL.forEach(x => { if (x.typ === "auto") { if (!x.km) w("U cesty autem chybí kilometry."); else if (x.datum && x.sazbaOd.slice(0, 4) !== x.datum.slice(0, 4) && num((v.cesty.find(q => q.id === x.id) || {}).zakl) == null) w(`Pro rok ${x.datum.slice(0, 4)} nejsou v Nastavení sazby za kilometr, počítá se se sazbou od ${dcz(x.sazbaOd)}.`); } });
+  c.vyhotL.forEach(x => { if (!x.pocet) w("U dalšího vyhotovení chybí počet."); });
   if (!v.vs) w("Chybí variabilní symbol.");
   return o;
 }
@@ -708,7 +750,7 @@ function stavDlg(v) {
 function stavZavri() { V = view === "prehled" ? null : zpet.v; zpet.v = null; closeDlg(); }
 function stavPill(v) { const e = v.ev || {}; return jeStorno(v) ? ["bad", "storno"] : e.uhrazenoDne || e.uhr ? ["good", "zasláno"] : e.priznanoDne ? ["tag", "přiznáno"] : v.stav === "hotovo" ? ["tag", "hotovo"] : ["warn", "rozpracováno"]; }
 function editorHtml() {
-  const N = nast(), P = V.typ === "P", ovm = V.typZad === "OVM", on = k => V.sekce[k], adr = adrAll();
+  const N = nast(), P = jeP(V.typ), ovm = V.typZad === "OVM", on = k => V.sekce[k], adr = adrAll();
   const zad = `<div class="form f4">
     ${adr.length ? `<label class="full">Vybrat instituci<select id="adrSel"><option value="">Nový zadavatel…</option>${adr.map(a => `<option value="${a.id}"${V.adrId === a.id ? " selected" : ""}>${esc(a.zad.zkratka || joinA([a.zad.nazev, ...radky(a.zad.radky)]))}</option>`).join("")}</select></label>` : ""}
     ${sel("Typ zadavatele", "typZad", [["OVM", "OVM (soud, policie, úřad)"], ["firma", "Firma"], ["jedinec", "Jednotlivec"]], { cls: "w2", re: 1 })}
@@ -721,18 +763,18 @@ function editorHtml() {
     <div class="full">${chk("Fakturační adresa je jiná", "fakJina", 1)}</div>
     ${V.fakJina ? `${inp("Odběratel", "fak.nazev", { cls: "w2" })}${area("Další řádky odběratele", "fak.radky", { cls: "w2", r: 1 })}${inp("Ulice a číslo", "fak.ulice", { cls: "w2" })}${inp("Obec", "fak.obec")}${inp("PSČ", "fak.psc")}` : ""}
     <div class="full"><button class="btn small" type="button" data-act="adrSave">Uložit zadavatele do adresáře</button></div></div>`;
-  const hlav = `<div class="form f4">${inp("Číslo vyúčtování", "cislo", { ph: P ? "např. PD" : "VTU1/26" })}${inp("Vystaveno dne", "vystaveno", { t: "date" })}${inp("Variabilní symbol", "vs")}${inp("Poskytnutá záloha (Kč)", "zaloha", { ph: "0", dec: 1 })}
-    ${druhPole(P)}${inp("Ve věci", "vec", { cls: "w2", ph: "---" })}</div>
+  const hlav = `<div class="form f4">${inp("Číslo vyúčtování", "cislo", { ph: P ? "VPU1/26, nebo PD" : "VTU1/26" })}${inp("Vystaveno dne", "vystaveno", { t: "date" })}${inp("Variabilní symbol", "vs")}${inp("Poskytnutá záloha (Kč)", "zaloha", { ph: "0", dec: 1 })}
+    ${druhPole(P)}${P ? sel("Směr překladu", "ev.zdo", [...new Set(["z VJ", "do VJ", V.ev.zdo || ""])].filter(Boolean).map(x => [x, { "z VJ": "z vietnamštiny do češtiny", "do VJ": "z češtiny do vietnamštiny" }[x] || x]), { re: 1 }) + inp("Počet listin", "listin", { dec: 1 }) : ""}${inp("Ve věci", "vec", { cls: "w2", ph: "---" })}</div>
     <h4>Úkon proveden na základě</h4>${V.zaklad.map((z, i) => `<div class="radek z4">${inp("Na základě", `zaklad.${i}.co`, { list: "dl_zak" })}${inp("Ze dne", `zaklad.${i}.dne`, { t: "date" })}${inp("Kdo zadal", `zaklad.${i}.kdo`, { ph: "prap. Jan Novák, inspektor" })}${del("zaklad", i)}</div>`).join("")}<button class="btn small" type="button" data-add="zaklad">+ Další podklad</button>`;
   const uk = V.ukony.map((u, i) => `<div class="blok"><div class="blok-h"><b>${V.ukony.length > 1 ? `Úkon ${i + 1}` : "Úkon"}</b><span>${out("uk" + i)}</span>${V.ukony.length > 1 ? del("ukony", i) : ""}</div><div class="form f4">
-      ${inp(P ? "Datum odeslání překladu" : "Datum tlumočení", `ukony.${i}.datum`, { t: "date" })}${inp("Číslo v evidenci úkonů", `ukony.${i}.evid`, { ph: "116154/2026" })}${inp("Číslo v deníku", `ukony.${i}.denik`)}
+      ${inp(P ? "Datum dokončení překladu" : "Datum tlumočení", `ukony.${i}.datum`, { t: "date" })}${inp("Číslo v evidenci úkonů", `ukony.${i}.evid`, { ph: "116154/2026" })}${inp("Číslo v deníku", `ukony.${i}.denik`)}
       ${P ? inp("Počet znaků", `ukony.${i}.znaku`, { dec: 1 }) + inp("Skutečný počet stran", `ukony.${i}.stran`, { dec: 1 }) + inp("Účtované normostrany", `ukony.${i}.mn`, { dec: 1, ph: "spočítá se ze znaků" }) : inp("Účtované hodiny", `ukony.${i}.mn`, { dec: 1, ph: "spočítá se" })}
       </div>${P ? "" : `${u.casy.map((c, j) => `<div class="radek c5">${sel("Činnost", `ukony.${i}.casy.${j}.druh`, [["t", "Tlumočení"], ["p", "Příprava"]])}${inp("Od", `ukony.${i}.casy.${j}.od`, { t: "time" })}${inp("Do", `ukony.${i}.casy.${j}.do`, { t: "time" })}${inp("Popis", `ukony.${i}.casy.${j}.popis`, { ph: "nepovinné" })}<span class="cst">${out(`min${i}_${j}`)}</span>${del(`ukony.${i}.casy`, j)}</div>`).join("")}
       <button class="btn small" type="button" data-add="casT" data-i="${i}">+ Tlumočení</button> <button class="btn small" type="button" data-add="casP" data-i="${i}">+ Příprava</button>`}
-      <details${u.popis ? " open" : ""}><summary>Vlastní text úkonu ve vyúčtování</summary>${area("", `ukony.${i}.popis`, { ph: `prázdné = ${P ? "překlad" : "tlumočení"} z/do ${N.jazyk} z/do českého jazyka` })}</details></div>`).join("") + `<button class="btn" type="button" data-add="ukon">+ Další úkon</button>`;
+      <details${u.popis ? " open" : ""}><summary>Vlastní text úkonu ve vyúčtování</summary>${area("", `ukony.${i}.popis`, { ph: `prázdné = ${P ? smerText(V, N) : `tlumočení z/do ${N.jazyk} z/do českého jazyka`}` })}</details></div>`).join("") + `<button class="btn" type="button" data-add="ukon">+ Další úkon</button>`;
   const pz = pzHtml;
-  const sz = `<div class="form f4">${inp(P ? "Základní sazba za normostranu (Kč)" : "Základní sazba za hodinu (Kč)", "sazba", { cls: "w2", dec: 1, ph: `${cisl(P ? N.ns : N.hod)} podle vyhlášky` })}<p class="hint w2">${V.typ === "R" ? "U revize appka sama počítá 30 % z této sazby." : "Vyplň jen u smluvní ceny, třeba pro soukromého zadavatele."}</p></div>
-    ${on("prirazky") ? `<div class="pcts">${PCT.map(([k, g, t, m]) => `<div class="pct${V.pct[k].on ? " on" : ""}"><label class="chk"><input type="checkbox" data-p="pct.${k}.on" data-re${V.pct[k].on ? " checked" : ""}><span><small>${g}</small> ${esc(pctText(t, V.typ))}</span></label>${V.pct[k].on ? `<div class="pv"><input type="text" inputmode="decimal" aria-label="Procent" data-p="pct.${k}.val" value="${esc(V.pct[k].val)}"> %</div><input class="pp" type="text" aria-label="Popis" data-p="pct.${k}.popis" value="${esc(V.pct[k].popis)}" placeholder="Popis (zdůvodnění)">` : `<span class="sub pv">${m > 0 ? "až " : ""}${m} %</span>`}</div>`).join("")}</div>` : ""}${pz("odmena")}`;
+  const sz = `<div class="form f4">${inp(P ? "Základní sazba za normostranu (Kč)" : "Základní sazba za hodinu (Kč)", "sazba", { cls: "w2", dec: 1, ph: `${cisl(P ? N.ns : N.hod)} podle vyhlášky` })}<p class="hint w2">${jeRev(V.typ) ? "U revize appka sama počítá 30 % z této sazby." : "Vyplň jen u smluvní ceny, třeba pro soukromého zadavatele."}</p></div>
+    ${on("prirazky") ? `<div class="pcts">${PCT.map(([k, g, t, m]) => `<div class="pct${V.pct[k].on ? " on" : ""}"><label class="chk"><input type="checkbox" data-p="pct.${k}.on" data-re${V.pct[k].on ? " checked" : ""}><span><small>${pctG(k, g, V.typ)}</small> ${esc(pctT(k, t, V.typ))}</span></label>${V.pct[k].on ? `<div class="pv"><input type="text" inputmode="decimal" aria-label="Procent" data-p="pct.${k}.val" value="${esc(V.pct[k].val)}"> %</div><input class="pp" type="text" aria-label="Popis" data-p="pct.${k}.popis" value="${esc(V.pct[k].popis)}" placeholder="Popis (zdůvodnění)">` : `<span class="sub pv">${m > 0 ? "až " : ""}${m} %</span>`}</div>`).join("")}</div>` : ""}${pz("odmena")}`;
   const vyd = l => V[l].map((x, i) => `<div class="radek v6">${ukSel(`${l}.${i}`)}${inp("Výdaj", `${l}.${i}.nazev`, { cls: "gr" })}${inp("Množství", `${l}.${i}.mn`, { dec: 1 })}${inp("Jednotka", `${l}.${i}.jedn`, { cls: "gr" })}${inp("Cena / j.", `${l}.${i}.cena`, { dec: 1 })}<span class="cst">${out(l + i)}</span>${del(l, i)}${l === "hotove" && x.kat === "jine" ? "" : ""}</div>`).join("");
   const pridat = (l, cat) => `<label class="add">Přidat<select data-cat="${l}"><option value="">Vyber položku…</option>${cat.map((c, i) => `<option value="${i}">${esc(c[0])}${c[1] ? ` – ${esc(c[1])}` : ""}${c[2] ? ` (${cisl(c[2])} Kč)` : ""}</option>`).join("")}</select></label>`;
   const ces = V.cesty.map((x, i) => { const p = `cesty.${i}`; return `<div class="blok"><div class="blok-h"><b>${CESTY[x.typ]}</b><span>${out("ces" + i)}</span>${del("cesty", i)}</div><div class="form f4">${ukSel(p)}
@@ -746,18 +788,19 @@ function editorHtml() {
     ${area("Popis", e + "popis", { cls: "full", ph: autoPopis(V, N) })}</div>`;
   const dl = (id, l) => `<datalist id="${id}">${l.map(x => `<option value="${esc(x)}">`).join("")}</datalist>`;
   return `${dl("dl_druh", Object.keys(DRUHY))}${dl("dl_zak", ZAKLADY)}${dl("dl_zdo", ["obousměrně", "z VJ", "do VJ"])}
-  <div class="ed-top"><a href="#prehled" class="btn small">← Přehled</a><h2>${TYPY[V.typ].n}</h2><button class="btn small" type="button" data-act="typZmen">Změnit typ</button></div>
-  <div class="panel volby"><h3>Co má vyúčtování obsahovat</h3><div class="chips">${SEKCE.map(([k, t, s]) => `<button class="chip" type="button" data-sek="${k}" aria-pressed="${!!V.sekce[k]}">${V.sekce[k] ? "✓ " : "+ "}${t} <small>${s}</small></button>`).join("")}</div></div>
+  <div class="ed-top"><a href="#prehled" class="btn small">← Přehled</a><h2><span class="kod">${jeP(V.typ) ? "VPU" : "VTU"}</span> ${TYPY[V.typ].n}</h2><button class="btn small" type="button" data-act="typZmen">Změnit šablonu</button></div>
+  <div class="panel volby"><h3>Co má vyúčtování obsahovat</h3><div class="chips">${sekceTypu(V.typ, V.sekce).map(([k, t, s]) => `<button class="chip" type="button" data-sek="${k}" aria-pressed="${!!V.sekce[k]}">${V.sekce[k] ? "✓ " : "+ "}${t} <small>${s}</small></button>`).join("")}</div></div>
   <div class="ed"><div class="ed-main">
     ${sek("zad", "Zadavatel", "", zad)}${sek("hlav", "Vyúčtování", "", hlav)}${sek("uk", P ? "Překlady" : "Úkony a čas", P ? "1 normostrana = 1800 znaků, započatá se počítá celá" : "započatá hodina se počítá celá", uk)}${sek("sz", on("prirazky") ? "Sazba, přirážky a snížení" : "Sazba", "", sz)}
     ${on("pausal") ? sek("pausal", "Tisk, záznamy, nosiče", "paušály z přílohy vyhlášky", vyd("pausal") + pridat("pausal", PAUSAL) + pz("pausal")) : ""}
-    ${on("hotove") ? sek("hotove", "Poštovné, parkovné a jiné výdaje", "§ 13", vyd("hotove") + pridat("hotove", HOTOVE) + pz("hotove")) : ""}
+    ${on("hotove") ? sek("hotove", "Poštovné, parkovné a jiné výdaje", "§ 13", vyd("hotove") + pridat("hotove", katalog("hotove")) + pz("hotove")) : ""}
+    ${P && on("vyhot") ? sek("vyhot", "Další vyhotovení", `§ 15, ${cisl(N.vyhot)} Kč za stranu`, (V.vyhot || []).map((x, i) => `<div class="radek">${ukSel(`vyhot.${i}`)}${inp("Počet vyhotovení", `vyhot.${i}.pocet`, { dec: 1 })}${inp("Stran", `vyhot.${i}.stran`, { dec: 1, ph: "podle překladu" })}${inp("Kč za stranu", `vyhot.${i}.sazba`, { dec: 1, ph: cisl(N.vyhot) })}${inp("Číslo v deníku", `vyhot.${i}.denik`, { cls: "gr", ph: "A126/23/II-III" })}<span class="cst">${out("vyh" + i)}</span>${del("vyhot", i)}</div>`).join("") + `<button class="btn small" type="button" data-add="vyhot">+ Další řádek</button>${pz("vyhot")}`) : ""}
     ${on("cesta") ? sek("cesta", "Cestovní výdaje", "§ 14", ces) : ""}${on("cas") ? sek("cas", "Ztráta času", `§ 16, ${cisl(N.ctvrt)} Kč za započatou čtvrthodinu`, cas) : ""}
     ${on("konz") ? sek("konz", "Konzultant", "§ 18", `${chk("Konzultant nebyl přibrán", "konzNe")}${inp("Doplnění (jméno, obor)", "konzPopis")}`) : ""}
     ${sek("ev", "Údaje jen do Excelu", "", evid)}${sek("po", "Po vyúčtování", "úhrada, storno, zápis do seznamu MSp", poHtml())}
   </div><aside class="souhrn"><div class="panel" id="souhrn"></div></aside></div>`;
 }
-const DRUHY_T = ["výslech", "podání vysvětlení", "soudní jednání", "hlavní líčení", "veřejné zasedání", "ústní jednání", "konfrontace", "znalecká diagnostika"], DRUHY_P = ["výpis z rejstříku trestů", "rodný list", "oddací list", "rozsudek", "usnesení", "smlouva"];
+const DRUHY_T = ["výslech", "podání vysvětlení", "soudní jednání", "hlavní líčení", "veřejné zasedání", "ústní jednání", "konfrontace", "znalecká diagnostika"], DRUHY_P = ["zahraniční pomoc", "výpis z rejstříku trestů", "rodný list", "oddací list", "rozsudek", "usnesení", "smlouva"];
 function poHtml() {
   const e = "ev.", N = nast();
   return `<div class="po">
@@ -769,24 +812,24 @@ function poHtml() {
 }
 function druhPole(P) {
   const l = P ? DRUHY_P : DRUHY_T, jiny = V.druhJ || (V.druh && !l.includes(V.druh));
-  return `<label class="${jiny ? "" : "w2"}">${P ? "Co se překládalo" : "Druh úkonu"}<select id="druhSel"><option value="">Vyber…</option>${l.map(x => `<option${!jiny && V.druh === x ? " selected" : ""}>${x}</option>`).join("")}<option value="_"${jiny ? " selected" : ""}>Jiný, napíšu sám…</option></select></label>${jiny ? inp("Vlastní druh", "druh") : ""}`;
+  return `<label class="${jiny || P ? "" : "w2"}">${P ? "Druh" : "Druh úkonu"}<select id="druhSel"><option value="">Vyber…</option>${l.map(x => `<option${!jiny && V.druh === x ? " selected" : ""}>${x}</option>`).join("")}<option value="_"${jiny ? " selected" : ""}>Jiný, napíšu sám…</option></select></label>${jiny ? inp("Vlastní druh", "druh") : ""}`;
 }
-const poznVolby = k => [...new Set([...(POZN[k] || []), ...radky(nast().pozn)])];
+const poznVolby = k => [...new Set([...poznVzor(k), ...radky(nast().pozn)])];
 function pzHtml(k) {
   const m = radky(V.pozn[k]), l = poznVolby(k);
-  return `<details${m.length || (POZN[k] || []).length ? " open" : ""}><summary>Poznámky a přiložené doklady</summary>${l.length ? `<div class="chips pzc">${l.map(x => `<button class="chip" type="button" data-pz="${k}" data-t="${esc(x)}" aria-pressed="${m.includes(x)}">${m.includes(x) ? "✓ " : "+ "}${esc(x)}</button>`).join("")}</div>` : ""}${area("", `pozn.${k}`, { ph: "vlastní poznámka, každá na nový řádek" })}</details>`;
+  return `<details${m.length || poznVzor(k).length ? " open" : ""}><summary>Poznámky a přiložené doklady</summary>${l.length ? `<div class="chips pzc">${l.map(x => `<button class="chip" type="button" data-pz="${k}" data-t="${esc(x)}" aria-pressed="${m.includes(x)}">${m.includes(x) ? "✓ " : "+ "}${esc(x)}</button>`).join("")}</div>` : ""}${area("", `pozn.${k}`, { ph: "vlastní poznámka, každá na nový řádek" })}</details>`;
 }
 function paintLive() {
-  if (!V || view !== "editor") return; const N = nast(), c = calc(V, N), P = V.typ === "P", o = {};
+  if (!V || view !== "editor") return; const N = nast(), c = calc(V, N), P = jeP(V.typ), o = {};
   c.ukony.forEach(u => o["uk" + u.i] = P ? `${cisl(u.mn)} NS · ${kc2(u.cena)}` : `${fmtMin(u.min)} → ${cisl(u.mn)} h · ${kc2(u.cena)}`);
-  c.pausalL.forEach((x, i) => o["pausal" + i] = kc2(x.kc)); c.hotoveL.forEach((x, i) => o["hotove" + i] = kc2(x.kc)); c.cestaL.forEach((x, i) => o["ces" + i] = x.typ === "auto" ? `${cisl(x.celkem)} km × ${cisl(x.koef)} = ${kc2(x.kc)}` : kc2(x.kc)); c.casL.forEach((x, i) => o["cas" + i] = `${cisl(x.min)} min → ${x.j} × ${cisl(x.sz)} = ${kc2(x.kc)}`);
+  c.pausalL.forEach((x, i) => o["pausal" + i] = kc2(x.kc)); c.hotoveL.forEach((x, i) => o["hotove" + i] = kc2(x.kc)); c.cestaL.forEach((x, i) => o["ces" + i] = x.typ === "auto" ? `${cisl(x.celkem)} km × ${cisl(x.koef)} = ${kc2(x.kc)}` : kc2(x.kc)); c.vyhotL.forEach((x, i) => o["vyh" + i] = `${cisl(x.pocet)} × ${cisl(x.st)} × ${cisl(x.sz)} = ${kc2(x.kc)}`); c.casL.forEach((x, i) => o["cas" + i] = `${cisl(x.min)} min → ${x.j} × ${cisl(x.sz)} = ${kc2(x.kc)}`);
   c.ukony.forEach(u => u.seg.forEach((s, j) => o[`min${u.i}_${j}`] = s.min ? `${s.min} min` : ""));
   c.casL.forEach((x, i) => { const el = $(`[data-p="cas.${i}.min"]`); if (el) { const auto = !!(x.od && x.do); el.disabled = auto; el.value = auto ? x.min : (V.cas[i].min ?? ""); } });
   const pk = prekryvy(V, N, S.vyuctovani), zle = new Set(pk.flatMap(x => x.keys));
   $$('input[type="time"][data-p]').forEach(el => el.classList.toggle("zle", zle.has(el.dataset.p.replace(/\.(od|do)$/, ""))));
   $$(".out").forEach(b => b.textContent = o[b.dataset.o] || "");
   const ln = (t, v, s) => `<div class="ln"><span>${t}${s ? `<small>${s}</small>` : ""}</span><b>${kc2(v)}</b></div>`;
-  $("#souhrn").innerHTML = `<div class="ln top"><span>Celkem</span><b>${kc2(c.uhrada)}</b></div>${ln("Odměna", c.odmena, `${cisl(c.mn)} ${P ? "NS" : "h"} × ${kc2(c.rate)}${c.pct ? ` (${c.pct > 0 ? "+" : ""}${cisl(c.pct)} %)` : ""}`)}${V.sekce.pausal ? ln("Tisk, záznamy", c.pausal) : ""}${V.sekce.hotove ? ln("Poštovné, parkovné, jiné", c.hotove) : ""}${V.sekce.cesta ? ln("Cestovné", c.cesta) : ""}${V.sekce.cas ? ln("Ztráta času", c.cas) : ""}${c.zaloha ? ln("Záloha", -c.zaloha) : ""}${pk.length ? `<div class="issues">${pk.map(x => `<div class="issue err"><b>✕</b><span>${esc(x.t)}</span></div>`).join("")}</div>` : ""}<button class="btn primary" type="button" data-act="hotovo">Hotovo, ukázat řádek</button><button class="btn" type="button" data-act="ulozit">Uložit a zavřít</button>`;
+  $("#souhrn").innerHTML = `<div class="ln top"><span>Celkem</span><b>${kc2(c.uhrada)}</b></div>${ln("Odměna", c.odmena, `${cisl(c.mn)} ${P ? "NS" : "h"} × ${kc2(c.rate)}${c.pct ? ` (${c.pct > 0 ? "+" : ""}${cisl(c.pct)} %)` : ""}`)}${V.sekce.pausal ? ln("Tisk, záznamy", c.pausal) : ""}${V.sekce.hotove ? ln("Poštovné, parkovné, jiné", c.hotove) : ""}${P && V.sekce.vyhot ? ln("Další vyhotovení", c.vyhot) : ""}${V.sekce.cesta ? ln("Cestovné", c.cesta) : ""}${V.sekce.cas ? ln("Ztráta času", c.cas) : ""}${c.zaloha ? ln("Záloha", -c.zaloha) : ""}${pk.length ? `<div class="issues">${pk.map(x => `<div class="issue err"><b>✕</b><span>${esc(x.t)}</span></div>`).join("")}</div>` : ""}<button class="btn primary" type="button" data-act="hotovo">Hotovo, ukázat řádek</button><button class="btn" type="button" data-act="ulozit">Uložit a zavřít</button>`;
   const ta = $('[data-p="ev.popis"]'); if (ta) ta.placeholder = autoPopis(V, N);
 }
 function commit() { clearTimeout(saveT); if (V && dirty) { dirty = false; save("vyuctovani", V); } }
@@ -809,7 +852,7 @@ const jmenoSouboru = v => ["Vyuctovani", v.cislo, (nast().jmeno || "")].filter(B
 function prehledHtml() {
   const N = nast(), q = norm(UI.q), all = sorted(), l = all.filter(v => !q || norm([v.cislo, v.spis, v.zad.nazev, v.zad.zkratka, v.zad.radky, v.druh, (v.ev || {}).stpu, ...v.ukony.map(u => u.evid)].join(" ")).includes(q));
   return `${N.jmeno ? "" : `<div class="note"><span class="grow">Nejdřív doplň údaje tlumočníka (jméno, IČ, účet), ať se tisknou ve vyúčtování.</span><a class="btn small" href="#nastaveni">Otevřít Nastavení</a></div>`}
-  <h2>Nové vyúčtování</h2><div class="typy4">${Object.entries(TYPY).map(([k, t]) => `<button class="card" type="button" data-novy="${k}"><h3>${t.n}</h3><span class="meta">${t.d}</span></button>`).join("")}</div>
+  <h2>Nové vyúčtování: vyber šablonu</h2><div class="sabls">${sablonyHtml(k => `data-novy="${k}"`)}</div>
   <h2>Hotová a rozpracovaná</h2>${all.length ? `<div class="bar"><input class="grow" type="search" id="f_q" placeholder="Hledat číslo, spisovou značku, zadavatele…" value="${esc(UI.q)}" aria-label="Hledat"><button class="btn" type="button" data-act="evid">Stáhnout evidenci (.xlsx)</button></div>` : ""}
   <div class="sheet">${l.map(v => { const c = calc(v, N); return `<div class="row r-v"><div><a class="name" href="#${v.stav === "hotovo" ? "hotovo" : "editor"}/${v.id}">${esc(v.cislo || "bez čísla")}</a><div class="sub">${TYPY[v.typ].n}</div></div><div><div>${esc(v.zad.zkratka || v.zad.nazev || "bez zadavatele")}</div><div class="sub">${esc(v.spis || "")}</div></div><span class="num">${dcz((v.ukony[0] || {}).datum)}</span><b class="money">${kc2(c.uhrada)}</b><span class="pill ${stavPill(v)[0]}">${stavPill(v)[1]}</span><span class="c-btns">${v.stav === "hotovo" ? `<button class="btn small" type="button" data-act="kopir" data-id="${v.id}">Řádek</button><button class="btn small" type="button" data-act="stav" data-id="${v.id}">Stav</button>` : ""}<button class="btn small" type="button" data-act="dup" data-id="${v.id}" title="Založit nové podle tohoto">Použít znovu</button><button class="x" type="button" data-act="smaz" data-id="${v.id}" aria-label="Smazat">×</button></span></div>`; }).join("") || `<div class="empty">${all.length ? "Nic neodpovídá hledání." : "Zatím tu nic není. Vyber nahoře, jaké vyúčtování chceš udělat."}</div>`}</div>`;
 }
@@ -817,10 +860,10 @@ function prehledHtml() {
 /* ---------- nastavení ---------- */
 function nastaveniHtml() {
   const N = nast(), f = (l, k, o = {}) => `<label class="${o.cls || ""}">${l}<input type="text" id="n_${k}" value="${esc(o.v ?? N[k] ?? "")}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ""}></label>`;
-  return `<div class="settings"><form class="panel" id="nForm"><h3>Údaje tlumočníka</h3><div class="form">${f("Jméno a příjmení", "jmeno")}${f("Adresa", "adresa")}${f("IČ", "ic")}${f("DIČ", "dic")}${f("Číslo účtu", "ucet")}${f("Banka (za „vedený u“)", "banka")}${f("Průkaz (celá věta)", "prukaz", { cls: "full" })}${f("DPH", "dph")}${f("Jazyk (2. pád)", "jazyk")}${f("Odkud se jezdí (do popisu trasy)", "start", { cls: "full", ph: "Průhonice (Na Sídlišti III)" })}</div>
-    <h3 class="mt">Sazby</h3><div class="form">${f("Hodina tlumočení (Kč)", "hod")}${f("Normostrana překladu (Kč)", "ns")}${f("Čtvrthodina ztráty času (Kč)", "ctvrt")}${f("Spotřeba auta (l / 100 km)", "spotreba")}${f("Palivo (2. pád)", "phm")}
+  return `<div class="settings"><form class="panel" id="nForm"><h3>Údaje tlumočníka</h3><div class="form">${f("Jméno a příjmení", "jmeno")}${f("Adresa", "adresa")}${f("IČ", "ic")}${f("DIČ", "dic")}${f("Číslo účtu", "ucet")}${f("Banka (za „vedený u“)", "banka")}${f("Průkaz tlumočníka (celá věta)", "prukaz", { cls: "full" })}${f("Průkaz překladatele (celá věta)", "prukazP", { cls: "full", ph: "Soudní překladatel s průkazem číslo … vydaným dne …" })}${f("DPH", "dph")}${f("Jazyk (2. pád)", "jazyk")}${f("Odkud se jezdí (do popisu trasy)", "start", { cls: "full", ph: "Průhonice (Na Sídlišti III)" })}</div>
+    <h3 class="mt">Sazby</h3><div class="form">${f("Hodina tlumočení (Kč)", "hod")}${f("Normostrana překladu (Kč)", "ns")}${f("Strana dalšího vyhotovení (Kč)", "vyhot")}${f("Čtvrthodina ztráty času (Kč)", "ctvrt")}${f("Spotřeba auta (l / 100 km)", "spotreba")}${f("Palivo (2. pád)", "phm")}
       <label class="full">Náhrada za auto podle data (každý řádek: platí od; Kč za km; Kč za litr)<textarea id="n_km" rows="4">${esc(N.km.map(x => `${dcz(x.od)}; ${cislo(x.zakl)}; ${cislo(x.cena)}`).join("\n"))}</textarea></label>${f("Předpis pro cestovní náhrady (text v tabulce)", "kmPredpis", { cls: "full" })}</div>
-    <h3 class="mt">Poslední použitá čísla</h3><p>Appka navrhne další v pořadí. Potom už pokračuje podle vlastních záznamů.</p><div class="form">${f("Číslo řádku v Excelu", "pradek", { v: N.posl.radek })}${f("Číslo STPU", "pstpu", { v: N.posl.stpu })}${f("Číslo vyúčtování", "pcislo", { v: N.posl.cislo })}</div>
+    <h3 class="mt">Poslední použitá čísla</h3><p>Appka navrhne další v pořadí. Potom už pokračuje podle vlastních záznamů.</p><div class="form">${f("Číslo řádku v Excelu", "pradek", { v: N.posl.radek })}${f("Číslo STPU", "pstpu", { v: N.posl.stpu })}${f("Číslo vyúčtování VTU", "pcislo", { v: N.posl.cislo })}${f("Číslo vyúčtování VPU", "pcisloP", { v: N.posl.cisloP, ph: "VPU12/26" })}</div>
     <h3 class="mt">Vlastní poznámky na výběr</h3><p>Poznámky ze vzoru už v appce jsou. Každou další napiš na nový řádek.</p><textarea id="n_pozn" rows="3" aria-label="Vlastní poznámky">${esc(N.pozn)}</textarea><h3 class="mt">Výstup</h3><div class="inline"><label><input type="checkbox" id="n_carka"${N.carka ? " checked" : ""}> Desetinná čárka v kopírovaném řádku (český Excel)</label><label><input type="checkbox" id="n_vse"${N.vse ? " checked" : ""}> Ve vyúčtování vypsat i nepoužité přirážky</label></div>
     <p class="err" id="n_err"></p><div class="actions"><button class="btn primary" type="submit">Uložit nastavení</button></div></form>
   <div class="panel"><h3>Instituce</h3><p>Výchozí se u nového vyúčtování vyplní sama. Další instituci přidáš při vyplňování tlačítkem „Uložit zadavatele do adresáře“.</p><div class="sheet">${adrAll().map(a => `<div class="row r-a"><span><span class="name">${esc(a.zad.zkratka || a.nazev)}</span><div class="sub">${esc(joinA([a.zad.ulice, a.zad.obec]))}</div></span><span class="c-btns"><button class="chip" type="button" data-act="adrDef" data-id="${a.id}" aria-pressed="${N.vychozi === a.id}">${N.vychozi === a.id ? "✓ výchozí" : "nastavit jako výchozí"}</button>${INST.some(i => i.id === a.id) ? "" : `<button class="x" type="button" data-act="adrDel" data-id="${a.id}" aria-label="Smazat">×</button>`}</span></div>`).join("")}</div></div>
@@ -829,11 +872,11 @@ function nastaveniHtml() {
 }
 const cislo = n => String(n ?? "").replace(".", ",");
 function ulozNastaveni() {
-  const N = nast(), o = { ...N, id: "nastaveni" }; for (const k of ["jmeno", "adresa", "ic", "dic", "ucet", "banka", "prukaz", "dph", "jazyk", "start", "phm", "kmPredpis"]) o[k] = val("n_" + k);
-  for (const k of ["hod", "ns", "ctvrt", "spotreba"]) { const x = num(val("n_" + k)); if (x == null || x < 0) return $("#n_err").textContent = "Sazby musí být čísla."; o[k] = x; }
+  const N = nast(), o = { ...N, id: "nastaveni" }; for (const k of ["jmeno", "adresa", "ic", "dic", "ucet", "banka", "prukaz", "prukazP", "dph", "jazyk", "start", "phm", "kmPredpis"]) o[k] = val("n_" + k);
+  for (const k of ["hod", "ns", "vyhot", "ctvrt", "spotreba"]) { const x = num(val("n_" + k)); if (x == null || x < 0) return $("#n_err").textContent = "Sazby musí být čísla."; o[k] = x; }
   const km = []; for (const l of radky($("#n_km").value)) { const p = l.split(";").map(x => x.trim()), m = /^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})$/.exec(p[0] || ""), a = num(p[1]), b = num(p[2]); if (!m || a == null || b == null) return $("#n_err").textContent = `Řádek „${l}“ nemá tvar 1.6.2026; 5,90; 44,50.`; km.push({ od: `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`, zakl: a, cena: b }); }
   if (!km.length) return $("#n_err").textContent = "Doplň aspoň jednu sazbu za auto.";
-  o.km = km.sort((a, b) => a.od.localeCompare(b.od)); o.posl = { radek: num(val("n_pradek")) || 0, stpu: val("n_pstpu"), cislo: val("n_pcislo") }; o.pozn = $("#n_pozn").value.trim(); o.carka = $("#n_carka").checked; o.vse = $("#n_vse").checked;
+  o.km = km.sort((a, b) => a.od.localeCompare(b.od)); o.posl = { radek: num(val("n_pradek")) || 0, stpu: val("n_pstpu"), cislo: val("n_pcislo"), cisloP: val("n_pcisloP") }; o.pozn = $("#n_pozn").value.trim(); o.carka = $("#n_carka").checked; o.vse = $("#n_vse").checked;
   save("nastaveni", o); renderAll(); toast("Nastavení uloženo.");
 }
 
@@ -865,24 +908,25 @@ document.addEventListener("change", e => {
   if (!V) return;
   if (t.id === "druhSel") { V.druhJ = t.value === "_"; V.druh = V.druhJ ? "" : t.value; touch(); rerender(V.druhJ ? "druh" : ""); return; }
   if (t.id === "adrSel") { pouzijAdr(V, t.value); touch(); rerender(); }
-  else if (t.dataset.cat && t.value !== "") { const l = t.dataset.cat, c = (l === "pausal" ? PAUSAL : HOTOVE)[+t.value]; V[l].push({ id: uid(), uk: 0, nazev: c[0], jedn: c[1], cena: c[2] || "", mn: 1, kat: c[3] || "" }); touch(); rerender(`${l}.${V[l].length - 1}.mn`); }
+  else if (t.dataset.cat && t.value !== "") { const l = t.dataset.cat, c = katalog(l)[+t.value]; V[l].push({ id: uid(), uk: 0, nazev: c[0], jedn: c[1], cena: c[2] || "", mn: 1, kat: c[3] || "" }); touch(); rerender(`${l}.${V[l].length - 1}.mn`); }
 });
 document.addEventListener("submit", e => { e.preventDefault(); if (e.target.id === "nForm") ulozNastaveni(); });
 document.addEventListener("click", async e => {
   const cp = e.target.closest("[data-copy]"); if (cp) { (await copyText(cp.dataset.copy)) ? toast("Zkopírováno.") : toast("Kopírování nejde, označ text ručně."); return; }
   const b = e.target.closest("[data-novy],[data-sek],[data-pz],[data-add],[data-del],[data-act]"); if (!b) return; const D = b.dataset;
   if (D.novy) { V = nove(D.novy); dirty = true; view = "editor"; commit(); location.hash = "editor/" + V.id; return; }
-  if (D.sek) { V.sekce[D.sek] = !V.sekce[D.sek]; if (V.sekce.cesta && !V.cesty.length) V.cesty.push({ id: uid(), uk: 0, typ: "auto" }); touch(); rerender(); if (V.sekce[D.sek]) { const s = $("#s_" + (D.sek === "prirazky" ? "sz" : D.sek)); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" }); } return; }
+  if (D.sek) { V.sekce[D.sek] = !V.sekce[D.sek]; if (V.sekce.vyhot && !(V.vyhot || []).length) V.vyhot = [{ id: uid(), uk: 0, pocet: 1, stran: "", sazba: "", denik: "" }]; if (V.sekce.cesta && !V.cesty.length) V.cesty.push({ id: uid(), uk: 0, typ: "auto" }); touch(); rerender(); if (V.sekce[D.sek]) { const s = $("#s_" + (D.sek === "prirazky" ? "sz" : D.sek)); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" }); } return; }
   if (D.add) {
-    const P = V.typ === "P", u = V.ukony[+D.i]; let f = "";
+    const P = jeP(V.typ), u = V.ukony[+D.i]; let f = "";
     if (D.add === "zaklad") { V.zaklad.push({ co: "", dne: "", kdo: "" }); f = `zaklad.${V.zaklad.length - 1}.co`; }
     if (D.add === "ukon") { V.ukony.push(novyUkon(P)); f = `ukony.${V.ukony.length - 1}.datum`; }
     if (D.add === "casT" || D.add === "casP") { u.casy.push({ druh: D.add === "casP" ? "p" : "t", od: "", do: "", popis: "" }); f = `ukony.${D.i}.casy.${u.casy.length - 1}.od`; }
+    if (D.add === "vyhot") { (V.vyhot ??= []).push({ id: uid(), uk: 0, pocet: 1, stran: "", sazba: "", denik: "" }); f = `vyhot.${V.vyhot.length - 1}.pocet`; }
     if (D.add === "cesta") { V.cesty.push({ id: uid(), uk: 0, typ: D.i, mn: D.i === "auto" ? "" : 2, cena: "", km: "", popis: "" }); f = `cesty.${V.cesty.length - 1}.${D.i === "auto" ? "km" : "cena"}`; }
     if (D.add === "cas") { V.cas.push({ id: uid(), uk: 0, druh: CASY[Math.min(V.cas.length, 3)], od: "", do: "", min: "" }); f = `cas.${V.cas.length - 1}.od`; }
     touch(); rerender(f); return;
   }
-  if (D.del) { const p = D.del.split("."), i = +p.pop(), l = getP(p.join(".")); l.splice(i, 1); if (p[0] === "ukony" && p.length === 1) for (const k of ["pausal", "hotove", "cesty", "cas"]) V[k].forEach(x => { if (x.uk > i) x.uk--; else if (x.uk === i) x.uk = 0; }); touch(); rerender(); return; }
+  if (D.del) { const p = D.del.split("."), i = +p.pop(), l = getP(p.join(".")); l.splice(i, 1); if (p[0] === "ukony" && p.length === 1) for (const k of ["pausal", "hotove", "cesty", "cas", "vyhot"]) (V[k] || []).forEach(x => { if (x.uk > i) x.uk--; else if (x.uk === i) x.uk = 0; }); touch(); rerender(); return; }
   if (D.pz) { const m = radky(V.pozn[D.pz]), i = m.indexOf(D.t); i < 0 ? m.push(D.t) : m.splice(i, 1); V.pozn[D.pz] = m.join("\n"); touch(); rerender(); return; }
   const a = D.act, id = D.id, v = id ? (V && V.id === id ? V : S.vyuctovani.find(x => x.id === id)) : V;
   if (a === "ulozit") { commit(); location.hash = "prehled"; toast("Uloženo."); }
@@ -901,8 +945,8 @@ document.addEventListener("click", async e => {
   else if (a === "evid") offerFile(`Evidence_${today()}.xlsx`, evidenceXlsx(sorted().filter(x => x.stav === "hotovo").sort((x, y) => (num(x.ev.radek) || 0) - (num(y.ev.radek) || 0)), nast()));
   else if (a === "dup") { V = kopie(v); dirty = true; commit(); location.hash = "editor/" + V.id; toast("Nové vyúčtování podle předchozího. Doplň data a čísla."); }
   else if (a === "smaz") confirmDlg("Smazat vyúčtování?", `${v.cislo || "Bez čísla"}, ${v.zad.zkratka || v.zad.nazev || "bez zadavatele"}.`, "Smazat", () => { remove("vyuctovani", id); renderAll(); });
-  else if (a === "typZmen") { openDlg(`<h3>Změnit typ</h3><div class="typy4 dva">${Object.entries(TYPY).map(([k, t]) => `<button class="card" type="button" data-act="typSet" data-k="${k}"><h3>${t.n}</h3></button>`).join("")}</div><div class="actions"><button class="btn" data-act="zavri">Zrušit</button></div>`); }
-  else if (a === "typSet") { const o = V.typ; V.typ = D.k; if (o !== D.k) { const c1 = dalsi(o, V.vystaveno.slice(0, 4) || today().slice(0, 4)), c2 = dalsi(D.k, V.vystaveno.slice(0, 4) || today().slice(0, 4)); if (!V.cislo || V.cislo === c1.cislo) { const vz = !V.vs || V.vs === vsZ(V.cislo); V.cislo = c2.cislo; if (vz) V.vs = vsZ(V.cislo); } if (D.k !== "P") V.ukony.forEach(u => { if (!u.casy.length) u.casy.push({ druh: "t", od: "", do: "", popis: "" }); }); if (o === "P" || D.k === "P") V.ukony.forEach(u => u.mn = ""); } closeDlg(); touch(); rerender(); }
+  else if (a === "typZmen") { openDlg(`<h3>Změnit šablonu</h3>${sablonyHtml(k => `data-act="typSet" data-k="${k}"`)}<div class="actions"><button class="btn" data-act="zavri">Zrušit</button></div>`, true); }
+  else if (a === "typSet") { const o = V.typ; V.typ = D.k; if (o !== D.k) { const c1 = dalsi(o, V.vystaveno.slice(0, 4) || today().slice(0, 4)), c2 = dalsi(D.k, V.vystaveno.slice(0, 4) || today().slice(0, 4)); const px = (/^(VTU|VPU)/i.exec(V.cislo || "") || [""])[0].toUpperCase(); if (!V.cislo || V.cislo === c1.cislo || (px && px !== TYPY[D.k].pref)) { const vz = !V.vs || V.vs === vsZ(V.cislo); V.cislo = c2.cislo; if (vz) V.vs = vsZ(V.cislo); } if (!jeP(D.k)) V.ukony.forEach(u => { if (!u.casy.length) u.casy.push({ druh: "t", od: "", do: "", popis: "" }); }); if (jeP(o) !== jeP(D.k)) { V.ukony.forEach(u => u.mn = ""); V.ev.zdo = jeP(D.k) ? "z VJ" : "obousměrně"; V.sekce.cesta = V.sekce.cas = !jeP(D.k); V.sekce.vyhot = false; V.sazba = ""; } } closeDlg(); touch(); rerender(); }
   else if (a === "zavri") closeDlg();
   else if (a === "adrSave") { if (!V.zad.nazev) return toast("Nejdřív vyplň název zadavatele."); const ex = S.adresar.find(x => x.id === V.adrId), r = { id: ex ? ex.id : INST.some(x => x.id === V.adrId) ? V.adrId : uid(), nazev: V.zad.nazev, typZad: V.typZad, zad: clone(V.zad), fakJina: V.fakJina, fak: clone(V.fak), ic: V.ic }; V.adrId = r.id; save("adresar", r); touch(); rerender(); toast(ex ? "Zadavatel v adresáři upraven." : "Zadavatel uložen do adresáře."); }
   else if (a === "adrDel") { const x = S.adresar.find(q => q.id === id); confirmDlg("Smazat z adresáře?", x.zad.zkratka || x.nazev, "Smazat", () => { remove("adresar", id); renderAll(); }); }
