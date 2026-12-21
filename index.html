@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Vyúčtování tlumočníka</title>
+<style>
+:root{
+  --bg:#fff8f1; --surface:#ffffff; --line:#eddfd1; --ink:#2b2724; --muted:#6e645a;
+  --brand:#ef7d3c; --brand-ink:#b4501a; --mango:#f3b229; --cream:#fbefc6; --soft:#fde6d3;
+  --btn:#333333; --btn-ink:#ffffff;
+  --good:#2c7a4b; --good-bg:#e2f2e7; --warn:#935f00; --warn-bg:#fdefc9; --bad:#b0362e; --bad-bg:#fbe0dc; --idle-bg:#f2ebe4;
+  --head:linear-gradient(115deg,#ffffff 0%,#fde9d8 45%,#f9c08f 80%,#f59a5f 100%);
+  --font:"Open Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#1c1916; --surface:#25211d; --line:#3a332c; --ink:#f3ece4; --muted:#b4a797;
+    --brand:#f39a5e; --brand-ink:#f6a875; --mango:#f3b229; --cream:#3a3020; --soft:#3b2a1f;
+    --btn:#f3ece4; --btn-ink:#1c1916;
+    --good:#74d29b; --good-bg:#183526; --warn:#f2c35a; --warn-bg:#3b2f12; --bad:#f28c82; --bad-bg:#40201c; --idle-bg:#2e2924;
+    --head:linear-gradient(115deg,#25211d 0%,#3a2a1f 55%,#6b3a1d 100%);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#1c1916; --surface:#25211d; --line:#3a332c; --ink:#f3ece4; --muted:#b4a797;
+  --brand:#f39a5e; --brand-ink:#f6a875; --mango:#f3b229; --cream:#3a3020; --soft:#3b2a1f;
+  --btn:#f3ece4; --btn-ink:#1c1916;
+  --good:#74d29b; --good-bg:#183526; --warn:#f2c35a; --warn-bg:#3b2f12; --bad:#f28c82; --bad-bg:#40201c; --idle-bg:#2e2924;
+  --head:linear-gradient(115deg,#25211d 0%,#3a2a1f 55%,#6b3a1d 100%);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15.5px;line-height:1.5;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--mango);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+header{background:var(--head);border-bottom:1px solid var(--line)}
+.head-in,.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+.top{display:flex;align-items:center;gap:14px;padding:16px 0 12px;flex-wrap:wrap}
+.logo{width:42px;height:42px;border-radius:50%;background:var(--btn);color:var(--btn-ink);display:grid;place-items:center;font-weight:700;font-size:.8rem;letter-spacing:.04em;flex:none}
+.title h1{font-size:1.35rem;font-weight:600;margin:0;letter-spacing:.02em}
+.title p{margin:0;color:var(--muted);font-size:.85rem;letter-spacing:.06em}
+.sync{margin-left:auto;font-size:.82rem;display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
+.sync.ok i{background:var(--good)} .sync.busy i{background:var(--mango)} .sync.err i{background:var(--bad)}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav a{color:var(--ink);text-decoration:none;padding:8px 14px;border-radius:3px;font-weight:600;font-size:.9rem;letter-spacing:.04em;white-space:nowrap;background:rgba(255,255,255,.55)}
+nav a:hover{background:var(--surface)}
+nav a[aria-current="page"]{background:var(--btn);color:var(--btn-ink)}
+:root[data-theme="dark"] nav a:not([aria-current="page"]){background:rgba(0,0,0,.25)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) nav a:not([aria-current="page"]){background:rgba(0,0,0,.25)}}
+
+.wrap{padding-top:20px;padding-bottom:70px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.bar .grow{flex:1 1 220px}
+.bar .w{flex:0 1 200px}
+input[type=text],input[type=search],input[type=number],input[type=date],input[type=month],input[type=tel],input[type=email],input[type=time],input[type=password],select,textarea{
+  background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);padding:9px 11px;min-height:42px;width:100%}
+textarea{resize:vertical;min-height:64px}
+input:focus,select:focus,textarea:focus{border-color:var(--brand)}
+.btn{border:1.5px solid var(--line);background:var(--surface);border-radius:3px;padding:9px 15px;min-height:42px;font-weight:600;letter-spacing:.03em;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--brand)}
+.btn.primary{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+.btn.primary:hover{background:var(--brand-ink);border-color:var(--brand-ink);color:#fff}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.small{min-height:34px;padding:5px 10px;font-size:.85rem}
+.btn:disabled{opacity:.5;cursor:default}
+a.btn{color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 13px;cursor:pointer;font-size:.88rem;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--soft);border-color:var(--brand);color:var(--brand-ink);font-weight:700}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:18px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;border-top:4px solid var(--mango)}
+.tile.o{border-top-color:var(--brand)} .tile.g{border-top-color:var(--good)} .tile.r{border-top-color:var(--bad)} .tile.c{border-top-color:var(--btn)}
+.tile b{display:block;font-size:1.45rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.25}
+.tile span{color:var(--muted);font-size:.84rem}
+h2{font-size:1.08rem;font-weight:700;letter-spacing:.02em;margin:26px 0 10px;text-wrap:balance;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h2 .sub{font-weight:400}
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.row{display:grid;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row.head{font-size:.74rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700;background:var(--bg)}
+.row.click{cursor:pointer}
+.row.click:hover{background:var(--soft)}
+.num{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.88rem}
+.name{font-weight:600;overflow-wrap:anywhere}
+.sub{color:var(--muted);font-size:.84rem;overflow-wrap:anywhere}
+.money{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700;white-space:nowrap}
+.pill.good{background:var(--good-bg);color:var(--good)} .pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.idle{background:var(--idle-bg);color:var(--muted)}
+.pill.tag{background:var(--cream);color:var(--ink);font-weight:600}
+.row input,.row select{min-height:36px;padding:5px 8px}
+.empty{padding:26px 16px;text-align:center;color:var(--muted)}
+.hint{color:var(--muted);font-size:.86rem;margin:8px 2px 0}
+.note{background:var(--cream);border:1px solid var(--mango);border-radius:var(--r);padding:10px 14px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.note.bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.note .grow{flex:1 1 260px}
+.scroll{overflow-x:auto}
+
+.courses{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:grid;gap:8px;cursor:pointer;text-align:left}
+.card:hover{border-color:var(--brand)}
+.card.col{border-top:5px solid var(--cc)}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches label{display:flex;align-items:center;gap:6px;font-weight:500;color:var(--ink)}
+.swatches i{width:18px;height:18px;border-radius:50%;display:inline-block;border:1px solid var(--line)}
+.card h3{margin:0;font-size:1.02rem;font-weight:700}
+.card .meta{color:var(--muted);font-size:.86rem}
+.overlay{position:fixed;inset:0;background:rgba(30,20,12,.5);display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow-y:auto;z-index:20}
+.overlay.open{display:flex}
+.dialog{background:var(--surface);border-radius:10px;padding:20px;width:100%;max-width:600px;border:1px solid var(--line);border-top:5px solid var(--brand)}
+.dialog h3{font-size:1.2rem;margin:0 0 14px;font-weight:700}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form label,.form .lbl{display:grid;gap:4px;font-size:.84rem;font-weight:600;color:var(--muted)}
+.form .full{grid-column:1/-1}
+.checks{display:grid;gap:6px;max-height:220px;overflow:auto;border:1.5px solid var(--line);border-radius:var(--r);padding:8px 10px}
+.checks label{display:flex;align-items:center;gap:8px;font-weight:500;color:var(--ink);font-size:.92rem}
+.checks label.dis{color:var(--muted)}
+.inline{display:flex;flex-wrap:wrap;gap:6px 16px}
+.inline label{display:flex;align-items:center;gap:6px;font-weight:500;color:var(--ink);font-size:.92rem}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand-ink);flex:none}
+.actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+.actions .left{margin-right:auto}
+.err{color:var(--bad);font-size:.88rem;margin:10px 0 0;min-height:1em}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--btn);color:var(--btn-ink);padding:10px 16px;border-radius:6px;font-weight:600;display:none;z-index:30;max-width:92vw}
+.toast.show{display:block}
+.welcome{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:26px;display:grid;gap:14px;max-width:720px}
+.welcome h2{margin:0;font-size:1.4rem}
+.welcome .acts{display:flex;gap:10px;flex-wrap:wrap}
+.settings{display:grid;gap:16px;max-width:760px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.panel h3{margin:0 0 4px;font-size:1.02rem}
+.panel p{margin:0 0 12px;color:var(--muted);font-size:.9rem}
+.list-plain{margin:0;padding-left:18px;color:var(--muted);font-size:.9rem}
+
+@media (max-width:820px){
+  .row.head{display:none}
+  .cat{grid-template-columns:minmax(0,7.5rem) minmax(0,1fr) auto;padding:7px 10px}
+  .form{grid-template-columns:1fr}
+  .lesson-f{grid-template-columns:1fr}
+}
+@media (min-width:821px){ .r-pay label.mini span{display:none} }
+
+
+.issues{display:grid;gap:6px;margin:12px 0 0}
+.issue{display:flex;gap:8px;align-items:flex-start;padding:7px 10px;border-radius:var(--r);font-size:.88rem}
+.issue.err{background:var(--bad-bg);color:var(--bad)} .issue.warn{background:var(--warn-bg);color:var(--warn)} .issue.info{background:var(--idle-bg);color:var(--muted)}
+.issue b{flex:none}
+.issue a{color:inherit;font-weight:700}
+.login{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:flex-start;justify-content:center;padding:8vh 16px;overflow:auto}
+.login .dialog{position:static;transform:none;max-width:520px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.12)}
+.login .dialog.wide{max-width:760px}
+body.locked main,body.locked nav{visibility:hidden}
+.r-acc{grid-template-columns:minmax(0,1fr) 8rem auto auto}
+
+
+/* vyúčtování */
+.btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.c-btns{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.typy4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.typy4.dva{grid-template-columns:1fr 1fr}
+.typy4 .card{align-content:start;font:inherit;color:inherit}
+.r-v{grid-template-columns:7rem minmax(0,1fr) 5.2rem 6.5rem 7rem 18.5rem}
+.r-v a.name{color:var(--ink)} .r-a{grid-template-columns:minmax(0,1fr) auto} .r-v .pill{justify-self:start}
+.ed-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}.ed-top h2{margin:0;flex:1;font-size:1.3rem}
+.volby{margin-bottom:16px}.volby h3{margin-bottom:10px}.chip small{color:var(--muted);font-weight:500}.chip{min-height:38px}
+.ed{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start}
+.ed-main{display:grid;gap:14px;min-width:0}
+.souhrn{position:sticky;top:12px}.souhrn .btn{width:100%;margin-top:8px}.souhrn .btn.primary{margin-top:14px}
+.ln{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:.92rem}.ln small{display:block;color:var(--muted)}.ln b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ln.top{border-top:0;padding-top:0;align-items:baseline}.ln.top b{font-size:1.4rem}
+.sekce h3{margin-bottom:12px}.sekce h4{margin:16px 0 8px;font-size:.92rem}.panel h3.mt{margin:22px 0 10px}
+.f4{grid-template-columns:repeat(4,minmax(0,1fr));align-items:end}.f4 .w2{grid-column:span 2}.f4 .hint{align-self:center;margin:0}
+label.chk,.form label.chk{display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-weight:500;font-size:.92rem;min-height:36px}
+.radek{display:flex;gap:8px;align-items:flex-end;margin-bottom:10px;flex-wrap:wrap}
+.radek label,.add{display:grid;gap:4px;font-size:.8rem;font-weight:600;color:var(--muted);flex:1 1 90px;min-width:0}
+.radek .gr{flex:3 1 170px}.z4 label:nth-child(3){flex:2 1 170px}.radek .w1{flex:1 1 110px}
+.radek input[type=time]{min-width:92px}.cst{flex:0 0 auto;min-height:42px;display:flex;align-items:center;font-size:.88rem;white-space:nowrap}
+.x{border:0;background:none;cursor:pointer;color:var(--muted);font-size:1.25rem;line-height:1;padding:4px;min-width:36px;min-height:42px}.x:hover{color:var(--bad)}.add{max-width:420px;margin-top:4px}
+.blok{border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:12px;background:var(--bg)}
+.blok-h{display:flex;align-items:center;gap:12px;margin-bottom:8px;min-height:30px}.blok-h span{margin-left:auto}.blok-h .x{min-height:30px}
+.blok .form{margin-bottom:12px}
+details{margin-top:10px}summary{cursor:pointer;font-size:.88rem;font-weight:600;color:var(--brand-ink);padding:4px 0}details .form,details textarea{margin-top:6px}
+.pcts{margin-top:14px;border-top:1px solid var(--line)}
+.pct{display:grid;grid-template-columns:minmax(0,1fr) 6.5rem;gap:4px 10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.pct small{color:var(--brand-ink);font-weight:700;white-space:nowrap}.pct .pv{text-align:right;white-space:nowrap}.pct .pv input{width:4rem;min-height:34px;padding:4px 6px;text-align:right}.pct .pp{grid-column:1/-1;min-height:36px;margin-left:26px;width:calc(100% - 26px)}
+.vys{margin-top:14px}.btn.big{font-size:1.05rem;padding:12px 24px}
+.panel .hint{margin:10px 0 0}
+table.xl{border-collapse:collapse;margin-top:14px;font-size:.8rem}
+.xl th,.xl td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top;white-space:nowrap}.xl th{background:var(--idle-bg);text-align:center;color:var(--muted);font-weight:600}.xl .hd{color:var(--muted);font-weight:600}.xl .hd small{display:block;font-weight:400}.xl .r{text-align:right;font-variant-numeric:tabular-nums}.xl tbody td{max-width:320px;overflow:hidden;text-overflow:ellipsis}
+.papir{background:var(--idle-bg);padding:18px;margin-top:14px;border-radius:var(--r)}.list{background:#fff;color:#111;width:794px;margin:0 auto;padding:42px;box-shadow:0 2px 14px rgba(0,0,0,.14)}
+table.dok{border-collapse:collapse;width:100%;table-layout:fixed;font:9.5pt/1.28 Calibri,Carlito,"Open Sans",Arial,sans-serif;color:#111}
+.dok td{padding:1px 3px;vertical-align:middle;overflow-wrap:break-word}.dok .b{font-weight:700}.dok .i{font-style:italic}.dok .u{text-decoration:underline}.dok .c{text-align:center}.dok .r{text-align:right}.dok .big{font-size:13pt}.dok .s{font-size:8.5pt}.dok .h{font-size:7.5pt;line-height:1.15;background:#f2f2f2;-webkit-print-color-adjust:exact;print-color-adjust:exact}.dok .box{border:1px solid #333}.dok .sig{border-top:1px solid #333;text-align:center}.dok .gap td{height:9px;padding:0}
+input.zle{border-color:var(--bad);background:var(--bad-bg)}input:disabled{opacity:.75;background:var(--idle-bg)}
+.pzc{margin:6px 0}.pzc .chip{text-align:left}.souhrn .issues{margin-top:12px}
+.po{display:grid;grid-template-columns:9rem minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end}.po>b{align-self:center;font-size:.92rem}.po label:not(.chk),.po .lbl{display:grid;gap:4px;font-size:.84rem;font-weight:600;color:var(--muted)}.po .pevne{min-height:42px;display:flex;align-items:center;color:var(--ink);font-size:1rem}
+@media (max-width:640px){.po{grid-template-columns:1fr 1fr}.po>b{grid-column:1/-1}}
+#tisk{display:none}
+@media (max-width:900px){.typy4{grid-template-columns:1fr 1fr}.ed{grid-template-columns:minmax(0,1fr)}.souhrn{position:static}.f4{grid-template-columns:1fr 1fr}.r-v{grid-template-columns:minmax(0,1fr) auto}.r-v .num{display:none}.r-v .c-btns{grid-column:1/-1;justify-content:flex-start}}
+@media (max-width:480px){.typy4{grid-template-columns:1fr}.panel{padding:14px 12px}}
+@page{size:A4;margin:12mm}
+@media print{body{background:#fff}body>*:not(#tisk){display:none!important}#tisk{display:block}.dok tr{break-inside:avoid}.dok tr.keep{break-after:avoid}}
+</style>
+</head>
+<body>
+<header><div class="head-in">
+  <div class="top">
+    <div class="logo" aria-hidden="true">VTU</div>
+    <div class="title"><h1>Vyúčtování</h1><p>soudní tlumočník · vyúčtování a řádek do evidence</p></div>
+    <button class="sync" id="syncBadge" title="Stav ukládání" onclick="location.hash='nastaveni'"><i></i><span id="syncText">Načítám…</span></button>
+  </div>
+  <nav aria-label="Hlavní"><a href="#prehled" data-v="prehled">Vyúčtování</a><a href="#nastaveni" data-v="nastaveni">Nastavení</a></nav>
+</div></header>
+<main class="wrap" id="main"></main>
+<div class="overlay" id="overlay"><div class="dialog" id="dialog" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<div id="tisk"></div>
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const clone = o => JSON.parse(JSON.stringify(o));
+const COLLS = ["vyuctovani", "adresar", "nastaveni"];
+const LS_KEY = "vyuctovani-v1";
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const fmtD = d => { if (!d) return ""; const [y, m, dd] = d.split("-"); return `${+dd}. ${+m}. ${y}`; };
+const fmtMin = m => { m = Math.max(0, Math.round(m || 0)); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
+const toMin = t => { if (!t || !/^\d{1,2}:\d{2}$/.test(t)) return null; const [a, b] = t.split(":").map(Number); return a * 60 + b; };
+const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const num = v => { const n = parseFloat(String(v ?? "").replace(",", ".").replace(/\s/g, "")); return isFinite(n) ? n : null; };
+
+/* ============ Vyúčtování – data, výpočty, dokument, řádek do Excelu ============ */
+const TYPY = {
+  T: { n: "Tlumočení", d: "Výslech, soudní jednání, podání vysvětlení. Hodinová sazba podle § 2.", col: "Y", pref: "VTU" },
+  N: { n: "Tlumočení nahrávky", d: "Odposlech, zvukový nebo obrazový záznam. Předvyplní přirážku podle § 7 odst. 1 písm. d).", col: "Z", pref: "VTU" },
+  R: { n: "Revizní tlumočení", d: "Kontrola cizího tlumočení. Sazba snížená o 70 % podle § 6.", col: "Y", pref: "VTU" },
+  P: { n: "Písemný překlad", d: "Účtuje se po normostranách podle § 3. Ve vzoru není, dokument je upravený podle něj.", col: "AA", pref: "" }
+};
+const SEKCE = [
+  ["prirazky", "Přirážky a snížení", "§ 7 a § 9"], ["pausal", "Tisk, záznamy, nosiče", "paušály"], ["hotove", "Poštovné, parkovné, jiné", "§ 13"],
+  ["cesta", "Cestovní výdaje", "§ 14"], ["cas", "Ztráta času", "§ 16"], ["konz", "Konzultant", "§ 18"]
+];
+const PCT = [
+  ["71a", "§ 7 (1)", "a) za tlumočení zvlášť náročného projevu na přesnost nebo odbornost", 20],
+  ["71b", "§ 7 (1)", "b) za tlumočení z / do asijského jazyka", 10],
+  ["71c", "§ 7 (1)", "c) za tlumočení s využitím technického zařízení pro přenos obrazu nebo zvuku", 10],
+  ["71d", "§ 7 (1)", "d) za tlumočení projevu zachyceného zvukovým, obrazovým nebo zvukově-obrazovým záznamem", 30],
+  ["72", "§ 7 (2)", "(2) zvýšení z jiného důvodu než v (1)", 30],
+  ["72a", "§ 7 (2)", "a) za tlumočení přepisu psaného rukou, psaným neužívaným písmem, jinak těžko čitelného", 30],
+  ["72b", "§ 7 (2)", "b) za tlumočení zprostředkovaného zvuku nekvalitním přenosem nebo obrazem, sděleného osobou s duševní poruchou, nebo je její projev těžko srozumitelný, nebo neovládá daný způsob dorozumívání dobře", 30],
+  ["73", "§ 7 (3)", "(3) úkon provedený v den volna nebo pracovního klidu nebo v noční době", 50],
+  ["74", "§ 7 (4)", "(4) úkon jednoduchý opakující se", -20],
+  ["91", "§ 9", "(1) za velmi náročné tlumočení", 20],
+  ["92", "§ 9", "(2) za urychlené provedení tlumočení", 50]
+];
+const PCT_NADPIS = { "§ 7 (1)": "§ 7 (1) - Zvýšená sazba", "§ 7 (2)": "§ 7 (2) - Zvýšená sazba", "§ 7 (3)": "§ 7 (3) - Zvýšená sazba", "§ 7 (4)": "§ 7 (4) - Snížená sazba", "§ 9": "§ 9 - Zvýšená sazba" };
+const pctText = (t, typ) => typ === "P" ? t.replace("tlumočení projevu zachyceného", "překlad projevu zachyceného").replace("za tlumočení", "za překlad").replace("provedení tlumočení", "provedení překladu") : t;
+const PAUSAL = [
+  ["Tisk čb strany formátu A4", "A4", 3], ["Tisk čb strany formátu A3", "A3", 6],
+  ["Tisk barevný strany s obrazovým / barevným obsahem formátu A4", "A4", 17], ["Tisk barevný strany s obrazovým / barevným obsahem formátu A3", "A3", 35],
+  ["Zvukový záznam", "minuta záznamu", 1.5], ["Obrazový záznam", "minuta záznamu", 2], ["Zvukově-obrazový záznam", "minuta záznamu", 2.5],
+  ["CD nebo DVD včetně obalu", "ks", 10], ["Flash disk", "ks", 120]
+];
+// kat: do kterého sloupce evidence výdaj patří (post = poštovné, park = parkovné, vyhot = další vyhotovení, jine = jen v součtu)
+const HOTOVE = [
+  ["poštovné za obálku C5 červený pruh", "do 50g", 78, "post"], ["poštovné za obálku C5 červený pruh", "nad 50g do 100g", 86, "post"], ["poštovné za obálku C5 červený pruh", "nad 100g", 88, "post"],
+  ["poštovné za malou obálku", "paušál za doporučené psaní minimální se slevou", 38, "post"], ["poštovné za velkou obálku", "paušál za doporučené psaní minimální se slevou", 41, "post"],
+  ["parkovné", "hodina parkování v dané lokalitě", 20, "park"],
+  ["Odměna za jazykovou korekturu hotového tlumočnického úkonu v písemné podobě", "Odměna za korektury jedné strany vietnamštiny", 100, "jine"],
+  ["Náhrada za další vyhotovení", "ks", 0, "vyhot"], ["Jiný výdaj", "ks", 0, "jine"]
+];
+const KAT = { post: "poštovné", park: "parkovné", vyhot: "další vyhotovení", jine: "jiné (jen v součtu)" };
+const CESTY = { auto: "Auto", jizdenka: "Jízdenka", taxi: "Taxi", jine: "Jiná doprava" };
+const CASY = ["ztráta času na cestě do místa tlumočení", "ztráta času na cestě z místa tlumočení", "ztráta času na cestě z/do místa tlumočení", "čekání na provedení úkonu (nad 30 minut)", "zrušení úkonu"];
+const DRUHY = { "výslech": "výslechu", "soudní jednání": "soudního jednání", "podání vysvětlení": "podání vysvětlení", "hlavní líčení": "hlavního líčení", "veřejné zasedání": "veřejného zasedání", "znalecká diagnostika": "znalecké diagnostiky", "ústní jednání": "ústního jednání", "konfrontace": "konfrontace", "výpis z rejstříku trestů": "výpisu z rejstříku trestů", "rodný list": "rodného listu", "oddací list": "oddacího listu", "rozsudek": "rozsudku", "usnesení": "usnesení", "smlouva": "smlouvy" };
+// poznámky ze vzoru, na výběr u jednotlivých částí
+const POZN = {
+  odmena: [], pausal: [],
+  hotove: ["Poštovné uvedeno na obálce.", "Smlouva o dílo a doklad o zaplacení korektury přiložen.", "Přiložen parkovací doklad."],
+  cesta: ["přiložena kopie velkého technického průkazu použitého vozidla", "přiložen originál jízdenky", "přiložen originál dokladu o zaplacení taxi"],
+  cas: ["přiložena kopie velkého technického průkazu použitého vozidla"]
+};
+// výchozí instituce (veřejné údaje úřadů); vlastní se ukládají do adresáře
+const FAK_KRPS = { nazev: "Policie České republiky", radky: "Krajské ředitelství policie Středočeského kraje", ulice: "Na Baních 1535", obec: "Praha - Zbraslav", psc: "15600" };
+const polic = (id, zkratka, utvar, ulice, obec, psc) => ({ id, nazev: "Policie České republiky", typZad: "OVM", ic: "75151481", fakJina: true, fak: FAK_KRPS, zad: { nazev: "Policie České republiky", radky: "Krajské ředitelství policie Středočeského kraje\n" + utvar, ulice, obec, psc, zkratka, tel: "", email: "" } });
+const INST = [
+  polic("a1", "Policie ČR, KŘP Stř. kraje, ÚO Mělník, OO Mělník", "Územní odbor Mělník\nObvodní oddělení Mělník", "Bezručova 2796", "Mělník", "27658"),
+  polic("a2", "PČR, KRPSK ÚO Beroun, OOK", "Územní odbor Beroun\nOddělení obecné kriminality", "Tyršova 1635", "Beroun", "26605"),
+  polic("a3", "PČR, KŘP Stř. kraje, ÚO Praha venkov - JIH, OO Jesenice", "Územní odbor Praha venkov - JIH\nObvodní oddělení Jesenice", "Vestecká 1400", "Jesenice", "25242"),
+  { id: "a4", nazev: "Okresní soud v Kolíně", typZad: "OVM", ic: "00024520", fakJina: false, fak: {}, zad: { nazev: "Okresní soud v Kolíně", radky: "", ulice: "Kmochova 144", obec: "Kolín", psc: "28002", zkratka: "OS v Kolíně", tel: "", email: "" } }
+];
+const ZAKLADY = ["opatření", "předvolání", "ústního předvolání", "usnesení", "telefonického zadání", "objednávky", "osobní žádosti"];
+
+// Výchozí nastavení. Osobní údaje tlumočníka sem nepatří (soubor je veřejný), nahrávají se v appce.
+const NAST_DEF = {
+  id: "nastaveni", jmeno: "", ic: "", dic: "", adresa: "", prukaz: "", ucet: "", banka: "", dph: "Nejsem plátce DPH.", jazyk: "vietnamského", start: "",
+  hod: 750, ns: 550, ctvrt: 50, spotreba: 5, phm: "nafty",
+  km: [{ od: "2026-01-01", zakl: 5.9, cena: 34.1 }, { od: "2026-06-01", zakl: 5.9, cena: 44.5 }],
+  kmPredpis: "výpočet viz zákoník práce 262/2006 Sb. a vyhláška MPSV č. 573/2025 Sb. ve znění pozdějších předpisů",
+  carka: true, vse: false, vychozi: "", pozn: "", posl: { radek: 0, stpu: "", cislo: "" }
+};
+
+/* ---------- pomocné ---------- */
+const r2 = x => Math.round(+((x || 0) * 100).toFixed(6)) / 100;
+const cut2 = x => Math.floor(+((x || 0) * 100).toFixed(6)) / 100;
+const minutes = (a, b) => { const x = toMin(a), y = toMin(b); if (x == null || y == null) return 0; return y >= x ? y - x : y + 1440 - x; };
+const dcz = d => { if (!d) return ""; const [y, m, dd] = d.split("-"); return `${+dd}.${+m}.${y}`; };
+const joinA = (a, s = ", ") => a.map(x => String(x ?? "").trim()).filter(Boolean).join(s);
+const radky = s => String(s || "").split("\n").map(x => x.trim()).filter(Boolean);
+
+// variabilní symbol jako ve vzoru: číslo + celý rok (VTU9/26 → 92026)
+const vsZ = c => { const m = /(\d+)\/(\d{2}|\d{4})$/.exec(String(c || "").trim()); return m ? m[1] + (m[2].length === 2 ? "20" + m[2] : m[2]) : ""; };
+/* časové úseky vyúčtování v absolutních minutách; bez data se porovnává jen v rámci jednoho úkonu */
+function useky(v, N) {
+  const c = calc(v, N), o = [], add = (datum, uk, od, do_, co, key) => { const min = minutes(od, do_); if (!min) return; const den = datum ? Date.parse(datum + "T00:00:00Z") / 864e5 : -1000 * (uk + 1), a = den * 1440 + toMin(od); o.push({ a, b: a + min, datum, co: `${co} ${od.replace(/^0/, "")}–${do_.replace(/^0/, "")}`, key, min, od, do_ }); };
+  c.ukony.forEach((u, i) => u.seg.forEach((s, j) => add(u.datum, i, s.od, s.do, (s.druh === "p" ? "příprava" : "tlumočení") + (c.ukony.length > 1 ? ` (úkon ${i + 1})` : ""), `ukony.${i}.casy.${j}`)));
+  c.casL.forEach((x, i) => add(x.datum, x.uk || 0, x.od, x.do, x.druh.replace(/ \(.*/, ""), `cas.${i}`));
+  return o;
+}
+function prekryvy(v, N, ostatni) {
+  const m = useky(v, N), out = [], hit = (x, y) => x.a < y.b && y.a < x.b;
+  m.forEach((x, i) => m.slice(i + 1).forEach(y => { if (hit(x, y)) out.push({ keys: [x.key, y.key], t: `Časy se překrývají${x.datum ? ` ${dcz(x.datum)}` : ""}: ${x.co} a ${y.co}.` }); }));
+  for (const w of ostatni) { if (w.id === v.id || jeStorno(w)) continue; for (const y of useky(w, N)) if (y.datum) for (const x of m) if (x.datum && hit(x, y)) out.push({ keys: [x.key], t: `${dcz(x.datum)}: ${x.co} se překrývá s jiným vyúčtováním ${w.cislo || "bez čísla"} (${y.co}).` }); }
+  return out;
+}
+const jeStorno = v => !!(v.ev && (v.ev.storno || v.ev.stornoDne || v.ev.stornoProc));
+function kmSazba(nast, datum) {
+  const l = (nast.km || []).filter(x => x.od).sort((a, b) => a.od.localeCompare(b.od));
+  let r = null; for (const x of l) if (!datum || x.od <= datum) r = x;
+  return r || l[0] || { od: "", zakl: 0, cena: 0 };
+}
+
+function calc(V, N) {
+  const c = { typ: V.typ }, P = V.typ === "P", on = k => !!V.sekce[k];
+  c.zaklad = num(V.sazba) ?? (P ? num(N.ns) : num(N.hod)) ?? 0;
+  c.base = V.typ === "R" ? r2(c.zaklad * 0.3) : c.zaklad;
+  c.pctL = PCT.map(([k, g, t]) => ({ k, g, t, on: on("prirazky") && !!(V.pct[k] || {}).on, val: num((V.pct[k] || {}).val) ?? 0, popis: (V.pct[k] || {}).popis || "" }));
+  c.pct = c.pctL.filter(x => x.on).reduce((s, x) => s + x.val, 0);
+  c.rate = r2(c.base * (1 + c.pct / 100));
+  c.ukony = V.ukony.map((u, i) => {
+    const seg = (u.casy || []).map(s => ({ ...s, min: minutes(s.od, s.do) })), min = seg.reduce((s, x) => s + x.min, 0);
+    const auto = P ? (num(u.znaku) ? Math.ceil(num(u.znaku) / 1800) : 0) : Math.ceil(min / 60);
+    const mn = num(u.mn) ?? auto;
+    return { ...u, i, seg, min, auto, mn, cena: r2(c.rate * mn) };
+  });
+  const dat = x => x.datum || (V.ukony[x.uk || 0] || {}).datum || "", pol = x => Math.min((x.uk || 0), V.ukony.length - 1) + 1;
+  c.mn = c.ukony.reduce((s, u) => s + u.mn, 0);
+  c.odmena = r2(c.ukony.reduce((s, u) => s + u.cena, 0));
+  const vydaj = x => ({ ...x, datum: dat(x), pol: pol(x), mn: num(x.mn) ?? 0, jc: num(x.cena) ?? 0, kc: r2((num(x.mn) ?? 0) * (num(x.cena) ?? 0)) });
+  c.pausalL = on("pausal") ? V.pausal.map(vydaj) : [];
+  c.hotoveL = on("hotove") ? V.hotove.map(vydaj) : [];
+  c.cestaL = on("cesta") ? V.cesty.map(x => {
+    const d = dat(x);
+    if (x.typ !== "auto") return { ...vydaj(x) };
+    const s = kmSazba(N, d), zakl = num(x.zakl) ?? num(s.zakl) ?? 0, cena = num(x.phm) ?? num(s.cena) ?? 0, sp = num(x.spotreba) ?? num(N.spotreba) ?? 0;
+    const palivo = cut2(sp * cena / 100), koef = r2(zakl + palivo), km = num(x.km) ?? 0, celkem = r2(km * (x.jednou ? 1 : 2));
+    return { ...x, datum: d, pol: pol(x), zakl, phm: cena, sp, palivo, koef, km, celkem, sazbaOd: s.od, kc: r2(celkem * koef) };
+  }) : [];
+  c.casL = on("cas") ? V.cas.map(x => {
+    const min = x.od && x.do ? minutes(x.od, x.do) : (num(x.min) ?? 0), j = Math.ceil(min / 15), sz = num(N.ctvrt) ?? 50;
+    return { ...x, datum: dat(x), pol: pol(x), min, j, sz, kc: r2(j * sz) };
+  }) : [];
+  const sum = l => r2(l.reduce((s, x) => s + x.kc, 0));
+  c.pausal = sum(c.pausalL); c.hotove = sum(c.hotoveL); c.cesta = sum(c.cestaL); c.cas = sum(c.casL);
+  c.nahrady = r2(c.pausal + c.hotove + c.cesta + c.cas);
+  c.celkem = r2(c.odmena + c.nahrady);
+  c.zaloha = num(V.zaloha) ?? 0; c.uhrada = r2(c.celkem - c.zaloha);
+  const kat = k => r2(c.hotoveL.filter(x => x.kat === k).reduce((s, x) => s + x.kc, 0));
+  c.kat = { post: kat("post"), park: kat("park"), vyhot: kat("vyhot"), jine: kat("jine") };
+  return c;
+}
+
+/* ---------- řádek do Excelu (sloupce A–BB, stejné pořadí jako Sešit1) ---------- */
+const COLS = [
+  ["Uhrazeno", "1=ano"], ["číslo řádku"], ["číslo STPU jkas"], ["evidence číslo"], ["Zadavatel OVM", "název"], ["Zadavatel OVM", "číslo jednací"],
+  ["Zadavatel firma/jedinec", "název/jméno"], ["Zadavatel firma/jedinec", "číslo jednací/datum narození"], ["Zadavatel", "ič"], ["Zadavatel", "telefon"], ["Zadavatel", "e-mail"],
+  ["adresa zadavatele - realizace", "ulice"], ["adresa zadavatele - realizace", "obec"], ["adresa zadavatele - realizace", "psč"],
+  ["vyúčtovací adresa", "ulice"], ["vyúčtovací adresa", "obec"], ["vyúčtovací adresa", "psč"], ["Místo realizace úkonu"], ["datum zadání", "vyzvednuto"], ["plán realizace - datum"],
+  ["hodina začátku"], ["místo"], ["prodloužení"], ["provedení-datum"], ["tlumočení 1"], ["tlumočení - nahrávka=1"], ["překlad=1"], ["z/do"], ["popis"], ["počet hodin"], ["počet znaků"],
+  ["počet stran reál"], ["počet stran účtovaných"], ["odměna"], ["výdaje", "tisk"], ["výdaje", "poštovné"], ["výdaje", "benzín"], ["výdaje", "parkovné"], ["výdaje", "doba na cestě"],
+  ["výdaje", "náhrada za další vyhotovení"], ["výdaje", "náhrady celkem"], ["celkem účtováno"], ["kdy"], ["celkem přiznáno"], ["kdy"], ["celkem uhrazeno"], ["kdy"], ["číslo vyúčtování"], [""],
+  ["vše zapsáno do systému dne"], [""], ["storno"], ["kdy"], ["proč"]
+];
+const colName = i => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : "") + String.fromCharCode(65 + i % 26);
+function trasa(V, N, jednou) { const k = joinA([V.zad.obec, V.zad.ulice ? `(${V.zad.ulice})` : ""], " "); return !N.start || !V.zad.obec ? "" : jednou ? `cesta ${N.start} – ${k}` : `cesta tam a zpět, ${N.start} – ${k} – ${N.start}`; }
+function autoPopis(V, N) {
+  const co = String(V.druh || "").trim(), z = V.zaklad[0] || {};
+  const sl = { T: "tlumočení", N: "tlumočení nahrávky", R: "revizní tlumočení", P: "překlad" }[V.typ];
+  const g = DRUHY[co.toLowerCase()];
+  return [sl + (co ? (g ? " " + g : " – " + co) : ""), z.co ? `na základě ${z.co}` : "", z.dne ? `ze dne ${dcz(z.dne)}` : "", z.kdo].filter(Boolean).join(" ").trim();
+}
+function radekData(V, N) {
+  const c = calc(V, N), e = V.ev || {}, z = V.zad, ovm = V.typZad === "OVM", P = V.typ === "P", r = Array(54).fill(null);
+  const S_ = v => { const t = String(v ?? "").replace(/\s+/g, " ").trim(); return t ? { t: "s", v: t } : null; };
+  const n = v => v == null || v === "" ? null : { t: "n", v: r2(v) }, d = v => v ? { t: "d", v } : null;
+  const cislice = v => { const t = String(v || "").replace(/^\+|\s/g, ""); return /^\d{4,14}$/.test(t) && t[0] !== "0" ? { t: "n", v: +t } : S_(v); };
+  const set = (col, x) => { r[COLIDX[col]] = x; };
+  set("A", e.uhr ? n(1) : null); set("B", n(num(e.radek))); set("C", S_(e.stpu)); set("D", S_([...new Set(V.ukony.map(u => (u.evid || "").trim()).filter(Boolean))].join(", ")));
+  const nazev = z.zkratka || joinA([z.nazev, ...radky(z.radky)]);
+  if (ovm) { set("E", S_(nazev)); set("F", S_(V.spis)); } else { set("G", S_(nazev)); set("H", S_(V.spis || dcz(V.narozeni))); }
+  set("I", S_(V.ic)); set("J", cislice(z.tel)); set("K", S_(z.email)); set("L", S_(z.ulice)); set("M", S_(z.obec)); set("N", cislice(z.psc));
+  if (V.fakJina) { set("O", S_(V.fak.ulice)); set("P", S_(V.fak.obec)); set("Q", cislice(V.fak.psc)); }
+  set("R", S_(e.misto)); set("S", d(e.zadano)); set("T", d(e.plan)); set("U", e.zacatek ? { t: "h", v: e.zacatek } : null); set("V", S_(e.misto2)); set("W", S_(e.prodl));
+  const posl = V.ukony.map(u => u.datum).filter(Boolean).sort().pop(); set("X", d(posl)); set(TYPY[V.typ].col, n(1));
+  set("AB", S_(e.zdo)); set("AC", S_(e.popis || autoPopis(V, N)));
+  if (P) { const zn = V.ukony.reduce((s, u) => s + (num(u.znaku) || 0), 0), st = V.ukony.reduce((s, u) => s + (num(u.stran) || 0), 0); set("AE", zn ? n(zn) : null); set("AF", st ? n(st) : null); set("AG", n(c.mn)); } else set("AD", n(c.mn));
+  set("AH", n(c.odmena)); set("AI", n(c.pausal)); set("AJ", n(c.kat.post)); set("AK", n(c.cesta)); set("AL", n(c.kat.park)); set("AM", n(c.cas)); set("AN", n(c.kat.vyhot)); set("AO", n(c.nahrady)); set("AP", n(c.celkem)); set("AQ", d(V.vystaveno));
+  set("AR", n(num(e.priznano))); set("AS", d(e.priznanoDne)); set("AT", n(num(e.uhrazeno))); set("AU", d(e.uhrazenoDne)); set("AV", S_(V.cislo)); set("AX", d(e.zapsano)); set("AZ", jeStorno(V) ? (!e.storno || e.storno === true ? n(1) : S_(e.storno)) : null); set("BA", d(e.stornoDne)); set("BB", S_(e.stornoProc));
+  return r;
+}
+const COLIDX = {}; for (let i = 0; i < 54; i++) COLIDX[colName(i)] = i;
+function bunkaText(x, carka) {
+  if (!x) return ""; if (x.t === "d") return dcz(x.v); if (x.t === "h") return x.v.replace(/^0/, "");
+  if (x.t === "n") return carka === false ? String(x.v) : String(x.v).replace(".", ",");
+  return /^[=+\-@]/.test(x.v) ? " " + x.v : x.v;     // text začínající =,+,-,@ by si Excel vyložil jako vzorec
+}
+const radekTsv = (r, carka) => r.map(x => bunkaText(x, carka)).join("\t");
+
+/* ---------- dokument vyúčtování jako mřížka A–K (z ní se kreslí tisk i .xlsx) ---------- */
+const pf = p => p % 1 ? "%1" : "%";
+const DW = [7.5, 10.5, 22, 12, 12.5, 8, 9, 9, 9, 10, 11.5];
+function dokument(V, N) {
+  const c = calc(V, N); for (const k of ["pausalL", "hotoveL", "cestaL", "casL"]) c[k] = c[k].filter(x => x.kc);   // prázdné řádky se netisknou
+  const P = V.typ === "P", on = k => !!V.sekce[k], rows = [], L = "ABCDEFGHIJK";
+  const adj = P ? "překladatelsk" : "tlumočnick", osoba = P ? "překladatel" : "tlumočník", co = P ? "překladu" : "tlumočení";
+  // buňka: [sloupec, počet sloupců, hodnota, styl, formát, vzorec]
+  const row = (cells, o = {}) => { rows.push({ cells: cells.map(([a, s, v, k = "", n = "", f = ""]) => ({ c: L.indexOf(a), s, v, k, n, f })), ...o }); return rows.length; };
+  const gap = () => row([]), nx = () => rows.length + 1, keep = { keep: true };
+  const H = t => { gap(); return row([["A", 11, t, "b"]], keep); }, H2 = t => row([["A", 11, t, "b"]], keep);
+  const heads = l => row(l.map(([a, s, t]) => [a, s, t, "box h c"]), { keep: true, head: true });
+  const suma = (from, note) => { const t = nx() - 1; const n0 = radky(note); row([["A", 2, n0.length ? "Poznámky:" : ""], ["C", 5, n0[0] || ""], ["H", 3, "CELKEM:", "b r"], ["K", 1, null, "b r box", "0.00", `SUM(K${from}:K${t})`]]); const at = rows.length; n0.slice(1).forEach(x => row([["C", 9, x]])); return at; };
+  const setK = (at, v) => { rows[at - 1].cells.forEach(x => { if (x.f && x.v == null) x.v = v; }); };
+
+  row([["A", 4, "Spisová značka u zadavatele:", "b"], ["E", 7, V.spis || "", "b c big"]]);
+  row([["A", 11, `Vyúčtování odměn a náhrad za ${adj}é úkony provedené soudním ${P ? "překladatelem" : "tlumočníkem"};`, "b"]]);
+  row([["A", 8, "vyúčtování číslo:", "b"], ["I", 3, V.cislo || "", "b r"]]);
+  row([["A", 11, "Na základě § 29 - § 32 zákona č. 354/2019 Sb. ve znění zákona č. 166/2020 Sb."]]);
+  row([["A", 11, "dle vyhlášky č. 507/2020 Sb., o odměně a náhradách soudního tlumočníka a soudního překladatele"]]);
+  row([["A", 11, "dle dalších prováděcích výkladů Ministerstva spravedlnosti České republiky"]]);
+  const zak = V.zaklad.filter(x => x.co || x.dne || x.kdo).map(x => "_ " + joinA([joinA([x.co, x.dne ? "ze dne " + dcz(x.dne) : ""], " "), x.kdo]));
+  const lev = [["Vystaveno dne:", V.vystaveno, "d"], ["Ve věci:", V.vec || "---"], ["Druh:", V.druh || ""], ["Typ zadavatele:", V.typZad]];
+  const pr = [`${P ? "Překladatelský" : "Tlumočnický"} úkon realizován na základě:`, ...zak];
+  for (let i = 0; i < Math.max(4, pr.length); i++) { const l = lev[i]; row([...(l ? [["A", 2, l[0]], ["C", 2, l[1], "", l[2] || ""]] : []), ["E", 7, pr[i] || ""]]); }
+  gap();
+  const z = V.zad, f = V.fakJina ? V.fak : z, mesto = x => joinA([x.psc, x.obec], " ");
+  const a1 = [z.nazev, ...radky(z.radky), joinA([z.ulice, mesto(z)])].filter(Boolean), a2 = [f.nazev, ...radky(f.radky), f.ulice, mesto(f), V.ic ? "IČ: " + V.ic : ""].filter(Boolean);
+  row([["A", 6, "Příjemce úkonu (korespondenční adresa)/Zadavatel:", "b u"], ["G", 5, "Odběratel (fakturační adresa):", "b u"]]);
+  for (let i = 0; i < Math.max(a1.length, a2.length); i++) row([["A", 6, a1[i] || "", i ? "" : "b"], ["G", 5, a2[i] || "", i ? "" : "b"]]);
+
+  const hodRef = [];
+  if (!P) {
+    H("§ 19 odst. (2) - Celková doba provedení úkonu a doba relevantní pro náhrady dle § 2 vyhlášky č. 507/2020 Sb.");
+    c.ukony.forEach(u => {
+      row([["A", 2, "Tlumočnický úkon dne", "box s"], ["C", 1, u.datum, "box c b", "d"], ["D", 2, "Od - Do - Celkem", "box c s"], ["F", 6, "popis", "box s"]], keep);
+      const f1 = nx();
+      u.seg.forEach(s => row([["A", 2, s.druh === "p" ? "Tlumočnická příprava" : "Tlumočení", "box"], ["C", 1, s.od || "", "box c", "t"], ["D", 1, s.do || "", "box c", "t"], ["E", 1, s.min / 1440, "box c", "dur"], ["F", 6, s.popis || (s.druh === "p" ? "tlumočnická příprava" : "tlumočení"), "box"]], keep));
+      const l1 = nx() - 1;
+      hodRef.push("J" + row([["A", 4, "Celkem tlumočení:", "box b r"], ["E", 1, u.min / 1440, "box b c", "dur", u.seg.length ? `SUM(E${f1}:E${l1})` : ""], ["F", 4, "Účtovaná doba tlumočení:", "box b"], ["J", 1, u.mn, "box b c", "g"], ["K", 1, "hodiny", "box"]]));
+    });
+  }
+  H(`1. Odměna za ${adj}é úkony dle § 29 zákona č. 354/2019 Sb.`);
+  H2({ T: "§ 2 - Základní výše odměny dle § 2 vyhlášky č. 507/2020 Sb.", N: "§ 2 - Základní výše odměny dle § 2 vyhlášky č. 507/2020 Sb.", R: "§ 6 - Snížená odměna za revizní tlumočení dle § 6 vyhlášky č. 507/2020 Sb.", P: "§ 3 - Základní výše odměny dle § 3 vyhlášky č. 507/2020 Sb." }[V.typ]);
+  heads([["A", 1, "Položka č."], ["B", 1, `Datum ${co} / odeslání úkonu`], ["C", 1, "Druh úkonu"], ["D", 1, `Číslo úkonu v ${adj}ém deníku`], ["E", 2, "Číslo úkonu v evidenci úkonů"], ["G", 1, P ? "Počet normo- stran" : "Hodiny přípravy a tlumočení"], ["H", 1, P ? "Základní sazba v Kč / NS" : "Základní sazba v Kč / hod."], ["I", 1, "Celkové zvýšení a snížení"], ["J", 1, "Výsledná sazba"], ["K", 1, "Cena celkem v Kč"]]);
+  const f0 = nx(), pctCells = [];
+  const jaz = N.jazyk || "cizího", dflt = { T: `tlumočení z/do ${jaz} z/do českého jazyka včetně tlumočnické přípravy`, N: `tlumočení nahrávky z ${jaz} do českého jazyka včetně tlumočnické přípravy`, R: "snížení základní sazby za provedení revizního tlumočnického úkonu", P: `překlad z/do ${jaz} z/do českého jazyka` }[V.typ];
+  c.ukony.forEach((u, i) => { const r = nx(); row([["A", 1, i + 1, "box c", "g"], ["B", 1, u.datum, "box c", "d"], ["C", 1, u.popis || dflt, "box s"], ["D", 1, u.denik || "", "box c s"], ["E", 2, u.evid || "", "box c s"], ["G", 1, u.mn, "box c", "g", P ? "" : hodRef[i]], ["H", 1, c.base, "box c", "g", V.typ === "R" ? `${c.zaklad}*0.3` : ""], ["I", 1, c.pct / 100, "box c", pf(c.pct), "PCT"], ["J", 1, c.rate, "box r", "0.00", `ROUND(H${r}*(I${r}+1),2)`], ["K", 1, u.cena, "box r", "0.00", `J${r}*G${r}`]]); pctCells.push(rows[r - 1].cells[7]); });
+  const kOdm = suma(f0, V.pozn.odmena); setK(kOdm, c.odmena);
+  const used = c.pctL.filter(x => on("prirazky") && (x.on || N.vse));
+  if (used.length) {
+    row([["A", 11, "Výpočet celkové procentní míry:", "b"]], keep);
+    const p0 = nx(); let g = "";
+    used.forEach(x => {
+      if (x.g !== g) { g = x.g; row([["A", 11, `${PCT_NADPIS[g]} za ${adj}ý úkon dle ${g.replace(/ \(.*/, "")} vyhlášky č. 507/2020 Sb.`]], keep); }
+      row([["B", 8, pctText(x.t, V.typ)], ["J", 1, x.on ? x.val / 100 : "", "box r", x.on ? pf(x.val) : ""]], keep);
+      if (x.popis || x.k === "71b") row([["B", 8, "Popis: " + (x.popis || `${P ? "překlad" : "tlumočení"} z / do ${jaz} jazyka`), "i"]], keep);
+    });
+    const p1 = nx() - 1, t = row([["G", 3, "CELKEM", "b r"], ["J", 1, c.pct / 100, "b r box", pf(c.pct), `SUM(J${p0}:J${p1})`]]);
+    pctCells.forEach(x => { x.f = `$J$${t}`; });
+  } else pctCells.forEach(x => { x.f = ""; });
+
+  const kn = [];
+  if (c.pausalL.length || c.hotoveL.length || c.cestaL.length) H(`2. Náhrada hotových výdajů za ${adj}é úkony dle § 30 zákona č. 354/2019 Sb.`);
+  const vyd = (list, title2, hd, name, note, sumV) => {
+    title2.forEach(H2);
+    heads([["A", 1, "Položka č."], ["B", 1, "Datum dokončení úkonu"], ["C", 2, hd], ["E", 2, "Množství"], ["G", 3, "Jednotka"], ["J", 1, "Jednotková cena"], ["K", 1, "Cena v Kč"]]);
+    const a = nx(); list.forEach(x => { const r = nx(); row([["A", 1, x.pol, "box c", "g"], ["B", 1, x.datum, "box c", "d"], ["C", 2, x.nazev, "box s"], ["E", 2, x.mn, "box c", "g"], ["G", 3, x.jedn, "box c s"], ["J", 1, x.jc, "box r", "0.00"], ["K", 1, x.kc, "box r", "0.00", `ROUND(E${r}*J${r},2)`]]); });
+    const k = suma(a, note); setK(k, sumV); kn.push(k); };
+  if (c.pausalL.length) vyd(c.pausalL, ["Příloha k vyhlášce č. 507/2020 Sb.: Paušální náhrady některých hotových výdajů"], "Hotový paušální výdaj", 0, V.pozn.pausal, c.pausal);
+  if (c.hotoveL.length) { if (c.pausalL.length) gap(); vyd(c.hotoveL, ["§ 13 - Náhrada poštovného, parkovného, fotokopií, ověřování, apostily a nákladů na pomocné práce,", "které nejsou administrativními pracemi."], "Hotový účelně vynaložený výdaj", 0, V.pozn.hotove, c.hotove); }
+  if (c.cestaL.length) {
+    if (c.pausalL.length || c.hotoveL.length) gap();
+    H2("§ 14 - Náhrada cestovních výdajů");
+    if (c.cestaL.some(x => x.typ === "auto")) row([["A", 11, `${P ? "Překladateli" : "Tlumočníkovi"} ${V.autoNe ? "nebyla" : "byla"} povolena cesta automobilem.`]], keep);
+    heads([["A", 1, "Položka č."], ["B", 1, "Datum cesty"], ["C", 1, "Druh úkonu"], ["D", 1, "Koeficient / počet cest"], ["E", 1, "Výpočet / popis"], ["F", 1, "Počet km tam"], ["G", 3, "Jednotka: " + N.kmPredpis], ["J", 1, "Km celkem / cena"], ["K", 1, "Cena v Kč"]]);
+    const a = nx();
+    c.cestaL.forEach(x => { const r = nx();
+      if (x.typ === "auto") { const q = v => v.toFixed(2).replace(".", ","); row([["A", 1, x.pol, "box c", "g"], ["B", 1, x.datum, "box c", "d"], ["C", 1, x.popis || trasa(V, N, x.jednou) || "cesta automobilem", "box s"], ["D", 1, x.koef, "box c", "0.00"], ["E", 1, `${q(x.zakl)} + (${String(x.sp).replace(".", ",")} * ${q(x.phm)})/100 = ${q(x.koef)}`, "box s"], ["F", 1, x.km, "box c", "g"], ["G", 3, `Základní náhrada na 1 km je ${q(x.zakl)} Kč. Průměrná spotřeba dle technického průkazu vozidla na 100 km = ${String(x.sp).replace(".", ",")} l. Průměrná cena 1 l ${N.phm || "paliva"} je ${x.sazbaOd ? "od " + dcz(x.sazbaOd) + " " : ""}${q(x.phm)} Kč.`, "box s"], ["J", 1, x.celkem, "box r", "0.00", x.jednou ? `F${r}` : `F${r}*2`], ["K", 1, x.kc, "box r", "0.00", `ROUND(J${r}*D${r},2)`]]); }
+      else row([["A", 1, x.pol, "box c", "g"], ["B", 1, x.datum, "box c", "d"], ["C", 1, x.nazev || CESTY[x.typ].toLowerCase(), "box s"], ["D", 1, x.mn, "box c", "g"], ["E", 2, x.popis || "", "box s"], ["G", 3, "jedna cesta", "box c s"], ["J", 1, x.jc, "box r", "0.00"], ["K", 1, x.kc, "box r", "0.00", `ROUND(J${r}*D${r},2)`]]); });
+    const k = suma(a, V.pozn.cesta); setK(k, c.cesta); kn.push(k);
+  }
+  if (c.casL.length) {
+    H("§ 16 - Náhrada za ztrátu času");
+    heads([["A", 1, "Položka č."], ["B", 1, "Datum realizace"], ["C", 1, "Druh náhrady"], ["D", 1, "Od"], ["E", 1, "Do"], ["F", 1, "Počet minut"], ["G", 1, "Časová jednotka (min)"], ["H", 1, "Počet jednotek"], ["I", 1, "Zaokrou- hleno"], ["J", 1, "Jednotková náhrada"], ["K", 1, "Celková náhrada"]]);
+    const a = nx(); c.casL.forEach(x => { const r = nx(); row([["A", 1, x.pol, "box c", "g"], ["B", 1, x.datum, "box c", "d"], ["C", 1, x.druh, "box s"], ["D", 1, x.od && x.do ? x.od : "", "box c", "t"], ["E", 1, x.od && x.do ? x.do : "", "box c", "t"], ["F", 1, x.min, "box c", "g"], ["G", 1, 15, "box c", "g"], ["H", 1, r2(x.min / 15), "box c", "g", `F${r}/G${r}`], ["I", 1, x.j, "box c", "g", `ROUNDUP(H${r},0)`], ["J", 1, x.sz, "box r", "0.00"], ["K", 1, x.kc, "box r", "0.00", `I${r}*J${r}`]]); });
+    const k = suma(a, V.pozn.cas); setK(k, c.cas); kn.push(k);
+  }
+  if (on("konz")) { H("§ 18 - Náhrada za konzultanta"); row([["A", 11, `Konzultant ${V.konzNe ? "nebyl" : "byl"} k ${adj}ému úkonu přibrán.${V.konzPopis ? " " + V.konzPopis : ""}`]]); }
+
+  gap(); gap();
+  const b = nx(), kn2 = [`K${kOdm}`, ...kn.map(x => "K" + x)], platba = [];
+  platba.push([`Příjmení a jméno: ${N.jmeno}`, ""], [joinA([N.ic ? "IČ: " + N.ic : "", N.dic ? "DIČ: " + N.dic : ""]), ""], [`Adresa: ${N.adresa}`, ""], [N.prukaz, ""], [N.ucet ? `Odměnu poukažte, prosím, na účet číslo: ${N.ucet}${N.banka ? ", vedený u " + N.banka : ""}` : "", ""], [N.ucet ? `majitel účtu: ${N.jmeno}. ${N.dph}` : N.dph, ""], [`pod variabilním symbolem: ${V.vs || ""}`, "b"]);
+  const pr2 = [
+    [`${P ? "Překladné" : "Tlumočné"} celkem v Kč`, c.celkem, kn2.join("+"), "b"], ["Základ daně u plátců DPH", "---"], ["Výše DPH", "---"],
+    c.zaloha ? ["Poskytnutá záloha", c.zaloha, ""] : ["Záloha nebyla poskytnuta.", "---"],
+    ["K úhradě celkem v Kč", c.uhrada, c.zaloha ? `K${b + 1}-K${b + 4}` : `K${b + 1}`, "b"], ["Z toho odměna:", c.odmena, `K${kOdm}`], ["Z toho náhrady:", c.nahrady, `K${b + 1}-K${b + 6}`]];
+  row([["A", 7, `Fakturační a platební údaje ${osoba}${P ? "e" : "a"}`, "b u"]], keep);
+  for (let i = 0; i < 7; i++) { const x = pr2[i], q = typeof x[1] === "number"; row([["A", 7, platba[i][0], platba[i][1]], ["H", 3, x[0], "box " + (x[3] || "")], ["K", 1, x[1], "box r " + (x[3] || ""), q ? "0.00" : "", x[2] || ""]], keep); }
+  gap(); gap(); gap();
+  row([["A", 6, `podpis a razítko účtujícího ${P ? "překladatele" : "tlumočníka"}`, "sig c"]]);
+  return { rows, c };
+}
+
+/* tisk / náhled */
+const fmtBunka = x => {
+  const v = x.v; if (v == null || v === "") return "";
+  if (typeof v === "string" && x.n !== "d") return x.n === "t" ? v.replace(/^0(?=\d:)/, "") : v;
+  if (x.n === "d") return dcz(v); if (x.n === "dur") return fmtMin(v * 1440); if (x.n[0] === "%") return new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 1 }).format(v * 100) + " %";
+  if (x.n === "0.00") return new Intl.NumberFormat("cs-CZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+  return new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 2 }).format(v);
+};
+function dokHtml(D) {
+  const tot = DW.reduce((a, b) => a + b, 0);
+  return `<table class="dok"><colgroup>${DW.map(w => `<col style="width:${(w / tot * 100).toFixed(2)}%">`).join("")}</colgroup><tbody>${D.rows.map(r => {
+    let at = 0, o = ""; for (const x of r.cells) { if (x.c > at) o += `<td colspan="${x.c - at}"></td>`; o += `<td colspan="${x.s}" class="${x.k}">${esc(fmtBunka(x))}</td>`; at = x.c + x.s; } if (at < 11) o += `<td colspan="${11 - at}"></td>`;
+    return `<tr class="${r.keep ? "keep" : ""}${r.cells.length ? "" : " gap"}">${o}</tr>`; }).join("")}</tbody></table>`;
+}
+
+/* ---------- jednoduchý zápis .xlsx (bez knihovny) ---------- */
+const crcT = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], cd = []; let off = 0;
+  const le = (n, b) => Array.from({ length: b }, (_, i) => (n >>> (8 * i)) & 255);
+  for (const [name, text] of files) {
+    const nm = enc.encode(name), d = enc.encode(text); let c = 0xFFFFFFFF; for (const x of d) c = crcT[(c ^ x) & 255] ^ (c >>> 8); c = (c ^ 0xFFFFFFFF) >>> 0;
+    const h = [...le(20, 2), ...le(0x0800, 2), 0, 0, 0, 0, 0x21, 0x5A, ...le(c, 4), ...le(d.length, 4), ...le(d.length, 4), ...le(nm.length, 2), 0, 0];
+    parts.push(new Uint8Array([0x50, 0x4B, 3, 4, ...h]), nm, d);
+    cd.push(new Uint8Array([0x50, 0x4B, 1, 2, 20, 0, ...h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...le(off, 4)]), nm); off += 30 + nm.length + d.length;
+  }
+  const cs = cd.reduce((s, x) => s + x.length, 0);
+  return new Blob([...parts, ...cd, new Uint8Array([0x50, 0x4B, 5, 6, 0, 0, 0, 0, ...le(files.length, 2), ...le(files.length, 2), ...le(cs, 4), ...le(off, 4), 0, 0])], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+const xesc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const serial = d => Math.round(Date.parse(d + "T00:00:00Z") / 864e5) + 25569;
+const NUMF = { d: [14, ""], t: [20, ""], dur: [164, "[h]:mm"], "0.00": [4, ""], "%": [9, ""], "%1": [165, "0.0#%"], g: [0, ""], "": [0, ""], "@": [49, ""] };
+// list: { name, widths, rows:[{h, cells:[{c,s,v,k,n,f}]}], freeze, land }
+function xlsx(list) {
+  const fonts = [], borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>', `<border>${["left", "right", "top", "bottom"].map(x => `<${x} style="thin"><color indexed="64"/></${x}>`).join("")}<diagonal/></border>`, '<border><left/><right/><top style="thin"><color indexed="64"/></top><bottom/><diagonal/></border>'], xfs = [], map = {};
+  const reg = (a, x) => { let i = a.indexOf(x); if (i < 0) i = a.push(x) - 1; return i; };
+  const style = (k, n) => { const key = k + "|" + n; if (map[key] != null) return map[key]; const s = new Set(k.split(" ")), sz = s.has("big") ? 14 : s.has("h") ? 8 : s.has("s") ? 9 : 10;
+    const fo = reg(fonts, `<font>${s.has("b") ? "<b/>" : ""}${s.has("i") ? "<i/>" : ""}${s.has("u") ? "<u/>" : ""}<sz val="${sz}"/><name val="Calibri"/><family val="2"/></font>`);
+    return map[key] = reg(xfs, `<xf numFmtId="${NUMF[n][0]}" fontId="${fo}" fillId="${s.has("h") ? 2 : 0}" borderId="${s.has("box") ? 1 : s.has("sig") ? 2 : 0}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${s.has("c") ? "center" : s.has("r") ? "right" : "left"}" vertical="center" wrapText="1"/></xf>`); };
+  style("", "");
+  const sheets = list.map(sh => {
+    const merges = []; let body = "";
+    sh.rows.forEach((r, ri) => {
+      const R = ri + 1; let lines = 1, cs = "";
+      for (const x of r.cells) {
+        const w = sh.widths.slice(x.c, x.c + x.s).reduce((a, b) => a + b, 0), st = style(x.k || "", x.n || ""), ref = colName(x.c) + R; let v = x.v;
+        const small = / (s|h)( |$)/.test(" " + x.k), t = typeof v === "string" ? v : ""; if (t && !["d", "t"].includes(x.n)) lines = Math.max(lines, Math.ceil(t.length * (small ? 0.95 : 1.08) / Math.max(1, w - 1)));
+        if (v != null && v !== "") { if (x.n === "d" && typeof v === "string") v = serial(v); else if (x.n === "t" && typeof v === "string") v = toMin(v) / 1440; }
+        if (x.f) cs += `<c r="${ref}" s="${st}"><f>${xesc(x.f)}</f><v>${v ?? 0}</v></c>`;
+        else if (v == null || v === "") cs += `<c r="${ref}" s="${st}"/>`;
+        else if (typeof v === "number") cs += `<c r="${ref}" s="${st}"><v>${v}</v></c>`;
+        else cs += `<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
+        for (let i = 1; i < x.s; i++) cs += `<c r="${colName(x.c + i)}${R}" s="${st}"/>`;
+        if (x.s > 1) merges.push(`<mergeCell ref="${ref}:${colName(x.c + x.s - 1)}${R}"/>`);
+      }
+      const big = r.cells.some(x => /big/.test(x.k)); body += `<row r="${R}" ht="${r.h || (big ? 20 : r.cells.length ? 3 + 12.5 * lines : 9)}" customHeight="1">${cs}</row>`;
+    });
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"${sh.freeze ? "" : ' showGridLines="0"'}>${sh.freeze ? `<pane ySplit="${sh.freeze}" topLeftCell="A${sh.freeze + 1}" activePane="bottomLeft" state="frozen"/>` : ""}</sheetView></sheetViews><cols>${sh.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${body}</sheetData>${merges.length ? `<mergeCells count="${merges.length}">${merges.join("")}</mergeCells>` : ""}<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${sh.land ? "landscape" : "portrait"}" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;R&amp;P z &amp;N</oddFooter></headerFooter></worksheet>`;
+  });
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", pk = "http://schemas.openxmlformats.org/package/2006/relationships", ct = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+  return zip([
+    ["[Content_Types].xml", `${X}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}.sheet.main+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="${ct}.worksheet+xml"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="${ct}.styles+xml"/></Types>`],
+    ["_rels/.rels", `${X}<Relationships xmlns="${pk}"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml", `${X}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${rel}"><sheets>${list.map((s, i) => `<sheet name="${xesc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets><calcPr calcId="0" fullCalcOnLoad="1"/></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `${X}<Relationships xmlns="${pk}">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${rel}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId99" Type="${rel}/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml", `${X}<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="[h]:mm"/><numFmt numFmtId="165" formatCode="0.0#%"/></numFmts><fonts count="${fonts.length}">${fonts.join("")}</fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="3">${borders.join("")}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, s])
+  ]);
+}
+function evidenceXlsx(list, N) {
+  const widths = COLS.map((c, i) => ({ E: 36, G: 28, AC: 60, C: 21, F: 28, K: 24, L: 22, O: 22 }[colName(i)] || 12));
+  const hd = k => ({ h: 28, cells: COLS.map((c, i) => ({ c: i, s: 1, v: k ? c[1] || "" : (i && COLS[i - 1][0] === c[0] && c[1] ? "" : c[0]), k: "box h c" })) });
+  return xlsx([{ name: "Evidence", widths, freeze: 2, land: true, rows: [hd(0), hd(1), ...list.map(V => ({ cells: radekData(V, N).map((x, i) => ({ c: i, s: 1, v: x ? x.v : "", k: "box", n: x ? { n: "g", d: "d", h: "t", s: "@" }[x.t] : "" })) }))] }]);
+}
+
+/* ============ rozhraní ============ */
+let S = { vyuctovani: [], adresar: [], nastaveni: [] };
+let mode = "local", view = "prehled", V = null, dirty = false, saveT = null;
+const UI = { q: "" };
+const nast = () => { const n = S.nastaveni.find(x => x.id === "nastaveni") || {}; return { ...NAST_DEF, ...n, posl: { ...NAST_DEF.posl, ...(n.posl || {}) } }; };
+const kc2 = n => new Intl.NumberFormat("cs-CZ", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n || 0) + " Kč";
+const cisl = n => new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 2 }).format(n || 0);
+
+/* ---------- úložiště ---------- */
+function loadLocal() { try { const d = JSON.parse(localStorage.getItem(LS_KEY) || "null"); if (d) for (const c of COLLS) S[c] = Array.isArray(d[c]) ? d[c] : []; } catch (e) { } }
+function saveLocal() { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) { toast("Prohlížeč nedovolil uložit data. Stáhni si zálohu v Nastavení."); } }
+function paintSync(state, text) { $("#syncBadge").className = "sync " + state; $("#syncText").textContent = text; }
+function save(coll, rec) {
+  rec = clone(rec); rec.upraveno = new Date().toISOString(); if (!rec.vytvoreno) rec.vytvoreno = rec.upraveno;
+  const i = S[coll].findIndex(x => x.id === rec.id); if (i >= 0) S[coll][i] = rec; else S[coll].push(rec);
+  if (mode === "gh") ghQueue({ t: "set", c: coll, rec: clone(rec) }); else saveLocal();
+}
+function remove(coll, id) { S[coll] = S[coll].filter(x => x.id !== id); if (mode === "gh") ghQueue({ t: "del", c: coll, id }); else saveLocal(); }
+function replaceAll(d) { for (const c of COLLS) S[c] = Array.isArray(d[c]) ? d[c] : []; if (mode === "gh") ghQueue({ t: "all", data: clone(S) }); else saveLocal(); renderAll(); }
+
+/* ---------- okna ---------- */
+let toastT;
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 3200); }
+function openDlg(html, wide, focusSel) { const d = $("#dialog"); d.className = "dialog" + (wide ? " wide" : ""); d.innerHTML = html; $("#overlay").classList.add("open"); document.body.style.overflow = "hidden"; const f = focusSel && $(focusSel); if (f) f.focus(); }
+function closeDlg() { $("#overlay").classList.remove("open"); $("#dialog").innerHTML = ""; document.body.style.overflow = ""; }
+const val = id => { const el = $("#" + id); return el ? el.value.trim() : ""; };
+function confirmDlg(t, text, ok, fn) { openDlg(`<h3>${esc(t)}</h3><p>${esc(text)}</p><div class="actions"><button class="btn" id="cd_x">Zrušit</button><button class="btn danger" id="cd_ok">${esc(ok)}</button></div>`, false, "#cd_x"); $("#cd_x").onclick = closeDlg; $("#cd_ok").onclick = () => { closeDlg(); fn(); }; }
+function offerFile(name, data, mime) { const b = data instanceof Blob ? data : new Blob([data], { type: mime }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) { }
+  const a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) { } a.remove(); return ok;
+}
+
+/* ---------- nové vyúčtování a číslování ---------- */
+const sorted = () => [...S.vyuctovani].sort((a, b) => (b.vystaveno || "").localeCompare(a.vystaveno || "") || (b.vytvoreno || "").localeCompare(a.vytvoreno || ""));
+function dalsi(typ, rok) {
+  const p = nast().posl, all = S.vyuctovani, yy = String(rok).slice(2);
+  const radek = Math.max(num(p.radek) || 0, ...all.map(v => num((v.ev || {}).radek) || 0)) + 1;
+  let best = null; for (const s of [p.stpu, ...all.map(v => (v.ev || {}).stpu)]) { const m = /^(\D*)(\d+)\/(\d+)\/(\d{4})(.*)$/.exec(s || ""); if (m && (!best || +m[3] > +best[3])) best = m; }
+  const stpu = best ? `${best[1]}${+best[2] + 1}/${+best[3] + 1}/${rok}${best[5]}` : "";
+  const pref = TYPY[typ].pref; let mx = 0; for (const s of [p.cislo, ...all.map(v => v.cislo)]) { const m = /^([A-Za-z]+)\s*(\d+)\/(\d{2,4})$/.exec(s || ""); if (m && m[1].toUpperCase() === pref && m[3].slice(-2) === yy) mx = Math.max(mx, +m[2]); }
+  return { radek, stpu, cislo: pref ? `${pref}${mx + 1}/${yy}` : "" };
+}
+const novyUkon = P => ({ id: uid(), datum: "", casy: P ? [] : [{ druh: "t", od: "", do: "", popis: "" }], mn: "", popis: "", denik: "", evid: "", znaku: "", stran: "" });
+const novaAdr = () => ({ nazev: "", radky: "", ulice: "", obec: "", psc: "", zkratka: "", tel: "", email: "" });
+const adrAll = () => [...S.adresar, ...INST.filter(i => !S.adresar.some(a => a.id === i.id))].sort((a, b) => (a.zad.zkratka || a.nazev).localeCompare(b.zad.zkratka || b.nazev, "cs"));
+function pouzijAdr(v, id) { const a = adrAll().find(x => x.id === id); v.adrId = a ? id : ""; v.typZad = a ? a.typZad : v.typZad; v.zad = { ...novaAdr(), ...clone(a ? a.zad : {}) }; v.fakJina = !!(a && a.fakJina); v.fak = { ...novaAdr(), ...clone((a && a.fak) || {}) }; v.ic = a ? a.ic || "" : ""; return v; }
+function nove(typ) { const v = noveZaklad(typ); v.vs = vsZ(v.cislo); return nast().vychozi ? pouzijAdr(v, nast().vychozi) : v; }
+function noveZaklad(typ) {
+  const d = today(), n = dalsi(typ, d.slice(0, 4)), P = typ === "P", pct = {}; PCT.forEach(([k, , , v]) => pct[k] = { on: k === "71b" || (typ === "N" && k === "71d"), val: v, popis: "" });
+  return { id: uid(), typ, stav: "rozpracovano", sekce: { prirazky: true, pausal: false, hotove: false, cesta: !P, cas: !P, konz: false }, cislo: n.cislo, spis: "", vystaveno: d, vec: "", druh: "", typZad: "OVM", narozeni: "", ic: "", zad: novaAdr(), fakJina: false, fak: novaAdr(), zaklad: [{ co: "opatření", dne: "", kdo: "" }],
+    ukony: [novyUkon(P)], sazba: "", pct, pausal: [], hotove: [], cesty: [{ id: uid(), uk: 0, datum: "", typ: "auto", km: "", popis: "" }], cas: [{ id: uid(), uk: 0, datum: "", druh: CASY[2], od: "", do: "", min: "" }], pozn: {}, vs: "", zaloha: "", ev: { radek: n.radek, stpu: n.stpu, zdo: P ? "z VJ" : "obousměrně" } };
+}
+function kopie(v) {
+  const n = clone(v), d = today(), x = dalsi(v.typ, d.slice(0, 4)); n.id = uid(); delete n.vytvoreno; n.stav = "rozpracovano"; n.cislo = x.cislo; n.vystaveno = d; n.vs = vsZ(n.cislo); n.zaloha = ""; n.spis = "";
+  n.zaklad.forEach(z => z.dne = ""); n.ukony.forEach(u => Object.assign(u, { datum: "", evid: "", denik: "", mn: "", znaku: "", stran: "", casy: u.casy.map(c => ({ ...c, od: "", do: "" })) }));
+  [...n.pausal, ...n.hotove, ...n.cesty, ...n.cas].forEach(r => { r.datum = ""; }); n.cesty.forEach(r => { r.zakl = r.phm = ""; });
+  n.ev = { radek: x.radek, stpu: x.stpu, zdo: (v.ev || {}).zdo || "" }; return n;
+}
+
+/* ---------- kontroly ---------- */
+function kontroly(v) {
+  const N = nast(), c = calc(v, N), o = [], w = m => o.push(["warn", m]), e = m => o.push(["err", m]);
+  if (!N.jmeno || !N.ucet) e("V Nastavení chybí údaje tlumočníka (jméno, účet). Ve vyúčtování by zůstaly prázdné.");
+  if (!v.zad.nazev) e("Chybí zadavatel."); if (!v.spis && v.typZad === "OVM") w("Chybí spisová značka zadavatele.");
+  if (v.typ !== "P" && !v.cislo) w("Chybí číslo vyúčtování.");
+  if (v.cislo && /\d/.test(v.cislo) && S.vyuctovani.some(x => x.id !== v.id && x.cislo === v.cislo)) e(`Číslo ${v.cislo} už má jiné vyúčtování.`);
+  if (S.vyuctovani.some(x => x.id !== v.id && v.ev.stpu && (x.ev || {}).stpu === v.ev.stpu)) e(`Číslo ${v.ev.stpu} už má jiný záznam.`);
+  prekryvy(v, N, S.vyuctovani).forEach(x => e(x.t));
+  useky(v, N).forEach(x => { if (x.min > 720) w(`${x.co}: konec je dřív než začátek, počítá se přes půlnoc (${cisl(x.min / 60)} h). Zkontroluj časy.`); });
+  c.ukony.forEach((u, i) => { const k = c.ukony.length > 1 ? ` u úkonu ${i + 1}` : ""; if (!u.datum) w("Chybí datum" + k + "."); if (!u.mn) e((v.typ === "P" ? "Chybí počet normostran" : "Chybí účtované hodiny") + k + "."); });
+  const s72 = c.pctL.filter(x => x.on && x.g === "§ 7 (2)").reduce((s, x) => s + x.val, 0); if (s72 > 30) w(`Podle § 7 odst. 2 jde zvýšit nejvýš o 30 %, teď je tam ${s72} %.`);
+  c.pctL.forEach(x => { const max = PCT.find(p => p[0] === x.k)[3]; if (x.on && max > 0 && x.val > max) w(`${x.g}: ${x.val} % je víc než maximum ${max} %.`); });
+  c.casL.forEach(x => { if (/čekání/.test(x.druh) && x.min > 0 && x.min <= 30) w("Čekání se podle § 16 hradí, jen když je delší než 30 minut."); });
+  c.cestaL.forEach(x => { if (x.typ === "auto") { if (!x.km) w("U cesty autem chybí kilometry."); else if (x.datum && x.sazbaOd.slice(0, 4) !== x.datum.slice(0, 4) && num((v.cesty.find(q => q.id === x.id) || {}).zakl) == null) w(`Pro rok ${x.datum.slice(0, 4)} nejsou v Nastavení sazby za kilometr, počítá se se sazbou od ${dcz(x.sazbaOd)}.`); } });
+  if (!v.vs) w("Chybí variabilní symbol.");
+  return o;
+}
+const poznRadek = c => { const p = []; if (c.kat.jine) p.push(`Jiné výdaje (${kc2(c.kat.jine)}) nemají v Excelu vlastní sloupec, jsou jen v součtu „náhrady celkem“.`); if (c.cestaL.some(x => x.typ !== "auto" && x.kc)) p.push("Jízdenky a taxi jsou ve sloupci „benzín“ spolu s autem."); return p; };
+
+/* ---------- vazba polí: data-p = cesta v objektu V ---------- */
+const getP = p => p.split(".").reduce((o, k) => o == null ? o : o[k], V);
+function setP(p, v) { const k = p.split("."), l = k.pop(); let o = V; for (const x of k) o = o[x] ??= {}; o[l] = v; }
+const inp = (l, p, o = {}) => `<label class="${o.cls || ""}">${l}<input type="${o.t || "text"}" data-p="${p}" value="${esc(getP(p) ?? "")}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ""}${o.list ? ` list="${o.list}"` : ""}${o.t ? "" : ' autocomplete="off"'}${o.dec ? ' inputmode="decimal"' : ""}></label>`;
+const area = (l, p, o = {}) => `<label class="${o.cls || ""}">${l}<textarea rows="${o.r || 2}" data-p="${p}" placeholder="${esc(o.ph || "")}">${esc(getP(p) ?? "")}</textarea></label>`;
+const sel = (l, p, opts, o = {}) => `<label class="${o.cls || ""}">${l}<select data-p="${p}"${o.re ? " data-re" : ""}>${opts.map(([v, t]) => `<option value="${esc(v)}"${String(getP(p) ?? "") === String(v) ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
+const chk = (l, p, re) => `<label class="chk"><input type="checkbox" data-p="${p}"${getP(p) ? " checked" : ""}${re ? " data-re" : ""}> ${l}</label>`;
+const ukSel = p => V.ukony.length > 1 ? sel("K úkonu", p + ".uk", V.ukony.map((u, i) => [i, `${i + 1}. ${dcz(u.datum) || "bez data"}`]), { cls: "w1" }) : "";
+const del = (l, i) => `<button class="x" type="button" data-del="${l}.${i}" title="Odebrat" aria-label="Odebrat">×</button>`;
+const out = k => `<b class="out" data-o="${k}"></b>`;
+const sek = (id, t, sub, body) => `<section class="panel sekce" id="s_${id}"><h3>${t}${sub ? ` <span class="sub">${sub}</span>` : ""}</h3>${body}</section>`;
+
+/* ---------- editor ---------- */
+const zpet = { v: null };
+function stavDlg(v) {
+  zpet.v = V; V = clone(v);
+  openDlg(`<h3>${esc(v.cislo || "Bez čísla")} <span class="sub">${esc(v.zad.zkratka || v.zad.nazev || "")}</span></h3>${poHtml()}<div class="actions"><button class="btn left" type="button" data-act="stavX">Zrušit</button><button class="btn" type="button" data-act="stavOk">Uložit</button><button class="btn primary" type="button" data-act="stavKop">Uložit a zkopírovat řádek</button></div>`, true);
+}
+function stavZavri() { V = view === "prehled" ? null : zpet.v; zpet.v = null; closeDlg(); }
+function stavPill(v) { const e = v.ev || {}; return jeStorno(v) ? ["bad", "storno"] : e.uhrazenoDne || e.uhr ? ["good", "zasláno"] : e.priznanoDne ? ["tag", "přiznáno"] : v.stav === "hotovo" ? ["tag", "hotovo"] : ["warn", "rozpracováno"]; }
+function editorHtml() {
+  const N = nast(), P = V.typ === "P", ovm = V.typZad === "OVM", on = k => V.sekce[k], adr = adrAll();
+  const zad = `<div class="form f4">
+    ${adr.length ? `<label class="full">Vybrat instituci<select id="adrSel"><option value="">Nový zadavatel…</option>${adr.map(a => `<option value="${a.id}"${V.adrId === a.id ? " selected" : ""}>${esc(a.zad.zkratka || joinA([a.zad.nazev, ...radky(a.zad.radky)]))}</option>`).join("")}</select></label>` : ""}
+    ${sel("Typ zadavatele", "typZad", [["OVM", "OVM (soud, policie, úřad)"], ["firma", "Firma"], ["jedinec", "Jednotlivec"]], { cls: "w2", re: 1 })}
+    ${inp(ovm ? "Spisová značka / číslo jednací" : "Číslo jednací (pokud je)", "spis", { cls: "w2" })}
+    ${inp(ovm ? "Název úřadu" : "Název / jméno", "zad.nazev", { cls: "w2", ph: ovm ? "Policie České republiky" : "" })}
+    ${ovm ? inp("Zkráceně do Excelu", "zad.zkratka", { cls: "w2", ph: "nepovinné, jinak celý název" }) : inp("Datum narození (u jednotlivce)", "narozeni", { cls: "w2", t: "date" })}
+    ${ovm ? area("Útvar, oddělení (každé na nový řádek)", "zad.radky", { cls: "full" }) : ""}
+    ${inp("Ulice a číslo", "zad.ulice", { cls: "w2" })}${inp("Obec", "zad.obec")}${inp("PSČ", "zad.psc")}
+    ${inp("IČ", "ic")}${inp("Telefon", "zad.tel")}${inp("E-mail", "zad.email", { cls: "w2" })}
+    <div class="full">${chk("Fakturační adresa je jiná", "fakJina", 1)}</div>
+    ${V.fakJina ? `${inp("Odběratel", "fak.nazev", { cls: "w2" })}${area("Další řádky odběratele", "fak.radky", { cls: "w2", r: 1 })}${inp("Ulice a číslo", "fak.ulice", { cls: "w2" })}${inp("Obec", "fak.obec")}${inp("PSČ", "fak.psc")}` : ""}
+    <div class="full"><button class="btn small" type="button" data-act="adrSave">Uložit zadavatele do adresáře</button></div></div>`;
+  const hlav = `<div class="form f4">${inp("Číslo vyúčtování", "cislo", { ph: P ? "např. PD" : "VTU1/26" })}${inp("Vystaveno dne", "vystaveno", { t: "date" })}${inp("Variabilní symbol", "vs")}${inp("Poskytnutá záloha (Kč)", "zaloha", { ph: "0", dec: 1 })}
+    ${druhPole(P)}${inp("Ve věci", "vec", { cls: "w2", ph: "---" })}</div>
+    <h4>Úkon proveden na základě</h4>${V.zaklad.map((z, i) => `<div class="radek z4">${inp("Na základě", `zaklad.${i}.co`, { list: "dl_zak" })}${inp("Ze dne", `zaklad.${i}.dne`, { t: "date" })}${inp("Kdo zadal", `zaklad.${i}.kdo`, { ph: "prap. Jan Novák, inspektor" })}${del("zaklad", i)}</div>`).join("")}<button class="btn small" type="button" data-add="zaklad">+ Další podklad</button>`;
+  const uk = V.ukony.map((u, i) => `<div class="blok"><div class="blok-h"><b>${V.ukony.length > 1 ? `Úkon ${i + 1}` : "Úkon"}</b><span>${out("uk" + i)}</span>${V.ukony.length > 1 ? del("ukony", i) : ""}</div><div class="form f4">
+      ${inp(P ? "Datum odeslání překladu" : "Datum tlumočení", `ukony.${i}.datum`, { t: "date" })}${inp("Číslo v evidenci úkonů", `ukony.${i}.evid`, { ph: "116154/2026" })}${inp("Číslo v deníku", `ukony.${i}.denik`)}
+      ${P ? inp("Počet znaků", `ukony.${i}.znaku`, { dec: 1 }) + inp("Skutečný počet stran", `ukony.${i}.stran`, { dec: 1 }) + inp("Účtované normostrany", `ukony.${i}.mn`, { dec: 1, ph: "spočítá se ze znaků" }) : inp("Účtované hodiny", `ukony.${i}.mn`, { dec: 1, ph: "spočítá se" })}
+      </div>${P ? "" : `${u.casy.map((c, j) => `<div class="radek c5">${sel("Činnost", `ukony.${i}.casy.${j}.druh`, [["t", "Tlumočení"], ["p", "Příprava"]])}${inp("Od", `ukony.${i}.casy.${j}.od`, { t: "time" })}${inp("Do", `ukony.${i}.casy.${j}.do`, { t: "time" })}${inp("Popis", `ukony.${i}.casy.${j}.popis`, { ph: "nepovinné" })}<span class="cst">${out(`min${i}_${j}`)}</span>${del(`ukony.${i}.casy`, j)}</div>`).join("")}
+      <button class="btn small" type="button" data-add="casT" data-i="${i}">+ Tlumočení</button> <button class="btn small" type="button" data-add="casP" data-i="${i}">+ Příprava</button>`}
+      <details${u.popis ? " open" : ""}><summary>Vlastní text úkonu ve vyúčtování</summary>${area("", `ukony.${i}.popis`, { ph: `prázdné = ${P ? "překlad" : "tlumočení"} z/do ${N.jazyk} z/do českého jazyka` })}</details></div>`).join("") + `<button class="btn" type="button" data-add="ukon">+ Další úkon</button>`;
+  const pz = pzHtml;
+  const sz = `<div class="form f4">${inp(P ? "Základní sazba za normostranu (Kč)" : "Základní sazba za hodinu (Kč)", "sazba", { cls: "w2", dec: 1, ph: `${cisl(P ? N.ns : N.hod)} podle vyhlášky` })}<p class="hint w2">${V.typ === "R" ? "U revize appka sama počítá 30 % z této sazby." : "Vyplň jen u smluvní ceny, třeba pro soukromého zadavatele."}</p></div>
+    ${on("prirazky") ? `<div class="pcts">${PCT.map(([k, g, t, m]) => `<div class="pct${V.pct[k].on ? " on" : ""}"><label class="chk"><input type="checkbox" data-p="pct.${k}.on" data-re${V.pct[k].on ? " checked" : ""}><span><small>${g}</small> ${esc(pctText(t, V.typ))}</span></label>${V.pct[k].on ? `<div class="pv"><input type="text" inputmode="decimal" aria-label="Procent" data-p="pct.${k}.val" value="${esc(V.pct[k].val)}"> %</div><input class="pp" type="text" aria-label="Popis" data-p="pct.${k}.popis" value="${esc(V.pct[k].popis)}" placeholder="Popis (zdůvodnění)">` : `<span class="sub pv">${m > 0 ? "až " : ""}${m} %</span>`}</div>`).join("")}</div>` : ""}${pz("odmena")}`;
+  const vyd = l => V[l].map((x, i) => `<div class="radek v6">${ukSel(`${l}.${i}`)}${inp("Výdaj", `${l}.${i}.nazev`, { cls: "gr" })}${inp("Množství", `${l}.${i}.mn`, { dec: 1 })}${inp("Jednotka", `${l}.${i}.jedn`, { cls: "gr" })}${inp("Cena / j.", `${l}.${i}.cena`, { dec: 1 })}<span class="cst">${out(l + i)}</span>${del(l, i)}${l === "hotove" && x.kat === "jine" ? "" : ""}</div>`).join("");
+  const pridat = (l, cat) => `<label class="add">Přidat<select data-cat="${l}"><option value="">Vyber položku…</option>${cat.map((c, i) => `<option value="${i}">${esc(c[0])}${c[1] ? ` – ${esc(c[1])}` : ""}${c[2] ? ` (${cisl(c[2])} Kč)` : ""}</option>`).join("")}</select></label>`;
+  const ces = V.cesty.map((x, i) => { const p = `cesty.${i}`; return `<div class="blok"><div class="blok-h"><b>${CESTY[x.typ]}</b><span>${out("ces" + i)}</span>${del("cesty", i)}</div><div class="form f4">${ukSel(p)}
+    ${x.typ === "auto" ? `${inp("Kilometrů jedním směrem", p + ".km", { dec: 1 })}<div class="lbl">&nbsp;${chk("jen jedna cesta (nenásobit 2)", p + ".jednou")}</div>${inp("Trasa", p + ".popis", { cls: "w2", ph: trasa(V, N, x.jednou) || "cesta tam a zpět, odkud – kam – odkud" })}
+      <details class="full"${x.zakl || x.phm || x.spotreba ? " open" : ""}><summary>Jiná sazba nebo datum cesty</summary><div class="form f4">${inp("Datum cesty", p + ".datum", { t: "date" })}${inp("Základní náhrada Kč/km", p + ".zakl", { dec: 1, ph: "podle data" })}${inp("Cena paliva Kč/l", p + ".phm", { dec: 1, ph: "podle data" })}${inp("Spotřeba l/100 km", p + ".spotreba", { dec: 1, ph: cisl(N.spotreba) })}</div></details>`
+      : `${inp("Počet cest", p + ".mn", { dec: 1 })}${inp("Cena jedné cesty", p + ".cena", { dec: 1 })}${inp("Z – do", p + ".popis", { cls: "w2" })}`}</div></div>`; }).join("") + `<div class="btns">${Object.entries(CESTY).map(([k, t]) => `<button class="btn small" type="button" data-add="cesta" data-i="${k}">+ ${t}</button>`).join("")}</div>${V.cesty.some(x => x.typ === "auto") ? chk("Cesta automobilem nebyla povolena", "autoNe") : ""}${pz("cesta")}`;
+  const cas = V.cas.map((x, i) => `<div class="radek t6">${ukSel(`cas.${i}`)}${sel("Druh", `cas.${i}.druh`, [...new Set([...CASY, x.druh])].map(c => [c, c]), { cls: "gr" })}${inp("Od", `cas.${i}.od`, { t: "time" })}${inp("Do", `cas.${i}.do`, { t: "time" })}${inp("Minut", `cas.${i}.min`, { dec: 1 })}<span class="cst">${out("cas" + i)}</span>${del("cas", i)}</div>`).join("") + `<button class="btn small" type="button" data-add="cas">+ Další čas</button>${pz("cas")}`;
+  const e = "ev.", evid = `<p class="sub">Tohle ve vyúčtování není, jde to jen do řádku v Excelu.</p><div class="form f4">${inp("Číslo řádku", e + "radek", { dec: 1 })}${inp("Číslo STPU", e + "stpu", { cls: "w2", ph: "STPU/13/964/2026/JK" })}${inp("Z / do", e + "zdo", { list: "dl_zdo" })}
+    ${inp("Datum zadání", e + "zadano", { t: "date" })}${inp("Plánované datum", e + "plan", { t: "date" })}${inp("Hodina začátku", e + "zacatek", { t: "time" })}${inp("Prodloužení", e + "prodl")}
+    ${inp("Místo realizace úkonu", e + "misto", { cls: "w2" })}${inp("Místo", e + "misto2", { cls: "w2" })}
+    ${area("Popis", e + "popis", { cls: "full", ph: autoPopis(V, N) })}</div>`;
+  const dl = (id, l) => `<datalist id="${id}">${l.map(x => `<option value="${esc(x)}">`).join("")}</datalist>`;
+  return `${dl("dl_druh", Object.keys(DRUHY))}${dl("dl_zak", ZAKLADY)}${dl("dl_zdo", ["obousměrně", "z VJ", "do VJ"])}
+  <div class="ed-top"><a href="#prehled" class="btn small">← Přehled</a><h2>${TYPY[V.typ].n}</h2><button class="btn small" type="button" data-act="typZmen">Změnit typ</button></div>
+  <div class="panel volby"><h3>Co má vyúčtování obsahovat</h3><div class="chips">${SEKCE.map(([k, t, s]) => `<button class="chip" type="button" data-sek="${k}" aria-pressed="${!!V.sekce[k]}">${V.sekce[k] ? "✓ " : "+ "}${t} <small>${s}</small></button>`).join("")}</div></div>
+  <div class="ed"><div class="ed-main">
+    ${sek("zad", "Zadavatel", "", zad)}${sek("hlav", "Vyúčtování", "", hlav)}${sek("uk", P ? "Překlady" : "Úkony a čas", P ? "1 normostrana = 1800 znaků, započatá se počítá celá" : "započatá hodina se počítá celá", uk)}${sek("sz", on("prirazky") ? "Sazba, přirážky a snížení" : "Sazba", "", sz)}
+    ${on("pausal") ? sek("pausal", "Tisk, záznamy, nosiče", "paušály z přílohy vyhlášky", vyd("pausal") + pridat("pausal", PAUSAL) + pz("pausal")) : ""}
+    ${on("hotove") ? sek("hotove", "Poštovné, parkovné a jiné výdaje", "§ 13", vyd("hotove") + pridat("hotove", HOTOVE) + pz("hotove")) : ""}
+    ${on("cesta") ? sek("cesta", "Cestovní výdaje", "§ 14", ces) : ""}${on("cas") ? sek("cas", "Ztráta času", `§ 16, ${cisl(N.ctvrt)} Kč za započatou čtvrthodinu`, cas) : ""}
+    ${on("konz") ? sek("konz", "Konzultant", "§ 18", `${chk("Konzultant nebyl přibrán", "konzNe")}${inp("Doplnění (jméno, obor)", "konzPopis")}`) : ""}
+    ${sek("ev", "Údaje jen do Excelu", "", evid)}${sek("po", "Po vyúčtování", "úhrada, storno, zápis do seznamu MSp", poHtml())}
+  </div><aside class="souhrn"><div class="panel" id="souhrn"></div></aside></div>`;
+}
+const DRUHY_T = ["výslech", "podání vysvětlení", "soudní jednání", "hlavní líčení", "veřejné zasedání", "ústní jednání", "konfrontace", "znalecká diagnostika"], DRUHY_P = ["výpis z rejstříku trestů", "rodný list", "oddací list", "rozsudek", "usnesení", "smlouva"];
+function poHtml() {
+  const e = "ev.", N = nast();
+  return `<div class="po">
+    ${view === "editor" ? "" : `<b>Vyúčtování</b>${inp("Datum vyúčtování", "vystaveno", { t: "date" })}<div class="lbl">Účtováno<span class="pevne">${kc2(calc(V, N).celkem)}</span></div>`}
+    <b>Přiznání odměny</b>${inp("Datum přiznání", e + "priznanoDne", { t: "date" })}${inp("Přiznaná výše (Kč)", e + "priznano", { dec: 1 })}
+    <b>Zaslání odměny</b>${inp("Datum zaslání", e + "uhrazenoDne", { t: "date" })}${inp("Zaslaná výše (Kč)", e + "uhrazeno", { dec: 1 })}
+    <b>Seznam MSp</b>${inp("Datum zápisu do seznamu MSp", e + "zapsano", { t: "date" })}<div class="lbl">&nbsp;${chk("Uhrazeno (1 ve sloupci A)", e + "uhr")}</div>
+    <b>Storno</b>${inp("Datum storna", e + "stornoDne", { t: "date" })}${inp("Důvod storna", e + "stornoProc")}</div>`;
+}
+function druhPole(P) {
+  const l = P ? DRUHY_P : DRUHY_T, jiny = V.druhJ || (V.druh && !l.includes(V.druh));
+  return `<label class="${jiny ? "" : "w2"}">${P ? "Co se překládalo" : "Druh úkonu"}<select id="druhSel"><option value="">Vyber…</option>${l.map(x => `<option${!jiny && V.druh === x ? " selected" : ""}>${x}</option>`).join("")}<option value="_"${jiny ? " selected" : ""}>Jiný, napíšu sám…</option></select></label>${jiny ? inp("Vlastní druh", "druh") : ""}`;
+}
+const poznVolby = k => [...new Set([...(POZN[k] || []), ...radky(nast().pozn)])];
+function pzHtml(k) {
+  const m = radky(V.pozn[k]), l = poznVolby(k);
+  return `<details${m.length || (POZN[k] || []).length ? " open" : ""}><summary>Poznámky a přiložené doklady</summary>${l.length ? `<div class="chips pzc">${l.map(x => `<button class="chip" type="button" data-pz="${k}" data-t="${esc(x)}" aria-pressed="${m.includes(x)}">${m.includes(x) ? "✓ " : "+ "}${esc(x)}</button>`).join("")}</div>` : ""}${area("", `pozn.${k}`, { ph: "vlastní poznámka, každá na nový řádek" })}</details>`;
+}
+function paintLive() {
+  if (!V || view !== "editor") return; const N = nast(), c = calc(V, N), P = V.typ === "P", o = {};
+  c.ukony.forEach(u => o["uk" + u.i] = P ? `${cisl(u.mn)} NS · ${kc2(u.cena)}` : `${fmtMin(u.min)} → ${cisl(u.mn)} h · ${kc2(u.cena)}`);
+  c.pausalL.forEach((x, i) => o["pausal" + i] = kc2(x.kc)); c.hotoveL.forEach((x, i) => o["hotove" + i] = kc2(x.kc)); c.cestaL.forEach((x, i) => o["ces" + i] = x.typ === "auto" ? `${cisl(x.celkem)} km × ${cisl(x.koef)} = ${kc2(x.kc)}` : kc2(x.kc)); c.casL.forEach((x, i) => o["cas" + i] = `${cisl(x.min)} min → ${x.j} × ${cisl(x.sz)} = ${kc2(x.kc)}`);
+  c.ukony.forEach(u => u.seg.forEach((s, j) => o[`min${u.i}_${j}`] = s.min ? `${s.min} min` : ""));
+  c.casL.forEach((x, i) => { const el = $(`[data-p="cas.${i}.min"]`); if (el) { const auto = !!(x.od && x.do); el.disabled = auto; el.value = auto ? x.min : (V.cas[i].min ?? ""); } });
+  const pk = prekryvy(V, N, S.vyuctovani), zle = new Set(pk.flatMap(x => x.keys));
+  $$('input[type="time"][data-p]').forEach(el => el.classList.toggle("zle", zle.has(el.dataset.p.replace(/\.(od|do)$/, ""))));
+  $$(".out").forEach(b => b.textContent = o[b.dataset.o] || "");
+  const ln = (t, v, s) => `<div class="ln"><span>${t}${s ? `<small>${s}</small>` : ""}</span><b>${kc2(v)}</b></div>`;
+  $("#souhrn").innerHTML = `<div class="ln top"><span>Celkem</span><b>${kc2(c.uhrada)}</b></div>${ln("Odměna", c.odmena, `${cisl(c.mn)} ${P ? "NS" : "h"} × ${kc2(c.rate)}${c.pct ? ` (${c.pct > 0 ? "+" : ""}${cisl(c.pct)} %)` : ""}`)}${V.sekce.pausal ? ln("Tisk, záznamy", c.pausal) : ""}${V.sekce.hotove ? ln("Poštovné, parkovné, jiné", c.hotove) : ""}${V.sekce.cesta ? ln("Cestovné", c.cesta) : ""}${V.sekce.cas ? ln("Ztráta času", c.cas) : ""}${c.zaloha ? ln("Záloha", -c.zaloha) : ""}${pk.length ? `<div class="issues">${pk.map(x => `<div class="issue err"><b>✕</b><span>${esc(x.t)}</span></div>`).join("")}</div>` : ""}<button class="btn primary" type="button" data-act="hotovo">Hotovo, ukázat řádek</button><button class="btn" type="button" data-act="ulozit">Uložit a zavřít</button>`;
+  const ta = $('[data-p="ev.popis"]'); if (ta) ta.placeholder = autoPopis(V, N);
+}
+function commit() { clearTimeout(saveT); if (V && dirty) { dirty = false; save("vyuctovani", V); } }
+function touch() { if ($("[data-act=stavX]")) return; dirty = true; clearTimeout(saveT); saveT = setTimeout(commit, 6000); }
+
+/* ---------- výsledek ---------- */
+function hotovoHtml(v) {
+  const N = nast(), r = radekData(v, N), D = dokument(v, N), k = kontroly(v), pz = poznRadek(D.c);
+  return `<div class="ed-top"><a href="#prehled" class="btn small">← Přehled</a><h2>${esc(v.cislo || TYPY[v.typ].n)} <span class="sub">${esc(v.zad.zkratka || v.zad.nazev || "")} · ${kc2(D.c.uhrada)}</span></h2><button class="btn small" type="button" data-act="stav" data-id="${v.id}">Doplnit stav</button><button class="btn small" type="button" data-act="upravit" data-id="${v.id}">Upravit</button></div>
+  ${k.length ? `<div class="issues">${k.map(([l, m]) => `<div class="issue ${l}"><b>${l === "err" ? "✕" : "!"}</b><span>${esc(m)}</span></div>`).join("")}</div>` : ""}
+  <section class="panel vys"><h3>Řádek do Excelu</h3><p>Zkopíruj ho, v Excelu klikni na první buňku (sloupec A) prázdného řádku a vlož (Ctrl+V).</p>
+    <div class="btns"><button class="btn primary big" type="button" data-act="kopir" data-id="${v.id}">Zkopírovat řádek</button></div>
+    ${pz.map(t => `<p class="hint">${esc(t)}</p>`).join("")}
+    <div class="scroll"><table class="xl"><thead><tr>${COLS.map((c, i) => `<th>${colName(i)}</th>`).join("")}</tr><tr>${COLS.map(c => `<td class="hd">${esc(c[0])}${c[1] ? `<small>${esc(c[1])}</small>` : ""}</td>`).join("")}</tr></thead><tbody><tr>${r.map(x => `<td class="${x && x.t === "n" ? "r" : ""}">${esc(bunkaText(x, N.carka))}</td>`).join("")}</tr></tbody></table></div></section>
+  <section class="panel vys"><h3>Vyúčtování</h3><div class="btns"><button class="btn primary" type="button" data-act="tisk" data-id="${v.id}">Vytisknout / uložit PDF</button><button class="btn" type="button" data-act="xls" data-id="${v.id}">Stáhnout Excel (.xlsx)</button></div><div class="scroll papir"><div class="list">${dokHtml(D)}</div></div></section>`;
+}
+const jmenoSouboru = v => ["Vyuctovani", v.cislo, (nast().jmeno || "")].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 ._-]+/g, "-").replace(/\s+/g, "_");
+
+/* ---------- přehled ---------- */
+function prehledHtml() {
+  const N = nast(), q = norm(UI.q), all = sorted(), l = all.filter(v => !q || norm([v.cislo, v.spis, v.zad.nazev, v.zad.zkratka, v.zad.radky, v.druh, (v.ev || {}).stpu, ...v.ukony.map(u => u.evid)].join(" ")).includes(q));
+  return `${N.jmeno ? "" : `<div class="note"><span class="grow">Nejdřív doplň údaje tlumočníka (jméno, IČ, účet), ať se tisknou ve vyúčtování.</span><a class="btn small" href="#nastaveni">Otevřít Nastavení</a></div>`}
+  <h2>Nové vyúčtování</h2><div class="typy4">${Object.entries(TYPY).map(([k, t]) => `<button class="card" type="button" data-novy="${k}"><h3>${t.n}</h3><span class="meta">${t.d}</span></button>`).join("")}</div>
+  <h2>Hotová a rozpracovaná</h2>${all.length ? `<div class="bar"><input class="grow" type="search" id="f_q" placeholder="Hledat číslo, spisovou značku, zadavatele…" value="${esc(UI.q)}" aria-label="Hledat"><button class="btn" type="button" data-act="evid">Stáhnout evidenci (.xlsx)</button></div>` : ""}
+  <div class="sheet">${l.map(v => { const c = calc(v, N); return `<div class="row r-v"><div><a class="name" href="#${v.stav === "hotovo" ? "hotovo" : "editor"}/${v.id}">${esc(v.cislo || "bez čísla")}</a><div class="sub">${TYPY[v.typ].n}</div></div><div><div>${esc(v.zad.zkratka || v.zad.nazev || "bez zadavatele")}</div><div class="sub">${esc(v.spis || "")}</div></div><span class="num">${dcz((v.ukony[0] || {}).datum)}</span><b class="money">${kc2(c.uhrada)}</b><span class="pill ${stavPill(v)[0]}">${stavPill(v)[1]}</span><span class="c-btns">${v.stav === "hotovo" ? `<button class="btn small" type="button" data-act="kopir" data-id="${v.id}">Řádek</button><button class="btn small" type="button" data-act="stav" data-id="${v.id}">Stav</button>` : ""}<button class="btn small" type="button" data-act="dup" data-id="${v.id}" title="Založit nové podle tohoto">Použít znovu</button><button class="x" type="button" data-act="smaz" data-id="${v.id}" aria-label="Smazat">×</button></span></div>`; }).join("") || `<div class="empty">${all.length ? "Nic neodpovídá hledání." : "Zatím tu nic není. Vyber nahoře, jaké vyúčtování chceš udělat."}</div>`}</div>`;
+}
+
+/* ---------- nastavení ---------- */
+function nastaveniHtml() {
+  const N = nast(), f = (l, k, o = {}) => `<label class="${o.cls || ""}">${l}<input type="text" id="n_${k}" value="${esc(o.v ?? N[k] ?? "")}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ""}></label>`;
+  return `<div class="settings"><form class="panel" id="nForm"><h3>Údaje tlumočníka</h3><div class="form">${f("Jméno a příjmení", "jmeno")}${f("Adresa", "adresa")}${f("IČ", "ic")}${f("DIČ", "dic")}${f("Číslo účtu", "ucet")}${f("Banka (za „vedený u“)", "banka")}${f("Průkaz (celá věta)", "prukaz", { cls: "full" })}${f("DPH", "dph")}${f("Jazyk (2. pád)", "jazyk")}${f("Odkud se jezdí (do popisu trasy)", "start", { cls: "full", ph: "Průhonice (Na Sídlišti III)" })}</div>
+    <h3 class="mt">Sazby</h3><div class="form">${f("Hodina tlumočení (Kč)", "hod")}${f("Normostrana překladu (Kč)", "ns")}${f("Čtvrthodina ztráty času (Kč)", "ctvrt")}${f("Spotřeba auta (l / 100 km)", "spotreba")}${f("Palivo (2. pád)", "phm")}
+      <label class="full">Náhrada za auto podle data (každý řádek: platí od; Kč za km; Kč za litr)<textarea id="n_km" rows="4">${esc(N.km.map(x => `${dcz(x.od)}; ${cislo(x.zakl)}; ${cislo(x.cena)}`).join("\n"))}</textarea></label>${f("Předpis pro cestovní náhrady (text v tabulce)", "kmPredpis", { cls: "full" })}</div>
+    <h3 class="mt">Poslední použitá čísla</h3><p>Appka navrhne další v pořadí. Potom už pokračuje podle vlastních záznamů.</p><div class="form">${f("Číslo řádku v Excelu", "pradek", { v: N.posl.radek })}${f("Číslo STPU", "pstpu", { v: N.posl.stpu })}${f("Číslo vyúčtování", "pcislo", { v: N.posl.cislo })}</div>
+    <h3 class="mt">Vlastní poznámky na výběr</h3><p>Poznámky ze vzoru už v appce jsou. Každou další napiš na nový řádek.</p><textarea id="n_pozn" rows="3" aria-label="Vlastní poznámky">${esc(N.pozn)}</textarea><h3 class="mt">Výstup</h3><div class="inline"><label><input type="checkbox" id="n_carka"${N.carka ? " checked" : ""}> Desetinná čárka v kopírovaném řádku (český Excel)</label><label><input type="checkbox" id="n_vse"${N.vse ? " checked" : ""}> Ve vyúčtování vypsat i nepoužité přirážky</label></div>
+    <p class="err" id="n_err"></p><div class="actions"><button class="btn primary" type="submit">Uložit nastavení</button></div></form>
+  <div class="panel"><h3>Instituce</h3><p>Výchozí se u nového vyúčtování vyplní sama. Další instituci přidáš při vyplňování tlačítkem „Uložit zadavatele do adresáře“.</p><div class="sheet">${adrAll().map(a => `<div class="row r-a"><span><span class="name">${esc(a.zad.zkratka || a.nazev)}</span><div class="sub">${esc(joinA([a.zad.ulice, a.zad.obec]))}</div></span><span class="c-btns"><button class="chip" type="button" data-act="adrDef" data-id="${a.id}" aria-pressed="${N.vychozi === a.id}">${N.vychozi === a.id ? "✓ výchozí" : "nastavit jako výchozí"}</button>${INST.some(i => i.id === a.id) ? "" : `<button class="x" type="button" data-act="adrDel" data-id="${a.id}" aria-label="Smazat">×</button>`}</span></div>`).join("")}</div></div>
+  <div class="panel"><h3>Záloha</h3><p>Soubor se zálohou není zašifrovaný, ukládej ho jen na bezpečné místo a nikdy do veřejného repozitáře.</p><div class="btns"><button class="btn" type="button" data-act="zaloha">Stáhnout zálohu</button><label class="btn">Nahrát zálohu<input type="file" id="impFile" accept=".json,application/json" hidden></label></div></div>
+  ${accessPanel()}${mode === "local" ? `<div class="panel"><h3>Ukládání</h3><p>Data jsou teď jen v tomto prohlížeči na tomto zařízení.</p>${isGhHost() ? `<button class="btn" type="button" data-act="pripojit">Připojit soukromý repozitář na GitHubu</button>` : ""}</div>` : ""}</div>`;
+}
+const cislo = n => String(n ?? "").replace(".", ",");
+function ulozNastaveni() {
+  const N = nast(), o = { ...N, id: "nastaveni" }; for (const k of ["jmeno", "adresa", "ic", "dic", "ucet", "banka", "prukaz", "dph", "jazyk", "start", "phm", "kmPredpis"]) o[k] = val("n_" + k);
+  for (const k of ["hod", "ns", "ctvrt", "spotreba"]) { const x = num(val("n_" + k)); if (x == null || x < 0) return $("#n_err").textContent = "Sazby musí být čísla."; o[k] = x; }
+  const km = []; for (const l of radky($("#n_km").value)) { const p = l.split(";").map(x => x.trim()), m = /^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})$/.exec(p[0] || ""), a = num(p[1]), b = num(p[2]); if (!m || a == null || b == null) return $("#n_err").textContent = `Řádek „${l}“ nemá tvar 1.6.2026; 5,90; 44,50.`; km.push({ od: `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`, zakl: a, cena: b }); }
+  if (!km.length) return $("#n_err").textContent = "Doplň aspoň jednu sazbu za auto.";
+  o.km = km.sort((a, b) => a.od.localeCompare(b.od)); o.posl = { radek: num(val("n_pradek")) || 0, stpu: val("n_pstpu"), cislo: val("n_pcislo") }; o.pozn = $("#n_pozn").value.trim(); o.carka = $("#n_carka").checked; o.vse = $("#n_vse").checked;
+  save("nastaveni", o); renderAll(); toast("Nastavení uloženo.");
+}
+
+/* ---------- směrování ---------- */
+function route() {
+  const [h, id] = location.hash.slice(1).split("/"); commit();
+  if (h === "editor" || h === "hotovo") { if (!V || V.id !== id) { const v = S.vyuctovani.find(x => x.id === id); V = v ? clone(v) : null; } view = V ? h : "prehled"; }
+  else { view = h === "nastaveni" ? h : "prehled"; V = null; }
+  renderAll(); scrollTo(0, 0);
+}
+function renderAll() {
+  const m = $("#main"); $$("nav a").forEach(a => a.dataset.v === (view === "nastaveni" ? view : "prehled") ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  m.innerHTML = view === "editor" && V ? editorHtml() : view === "hotovo" && V ? hotovoHtml(V) : view === "nastaveni" ? nastaveniHtml() : prehledHtml(); paintLive();
+}
+// po načtení z GitHubu nepřekresluj rozepsaný formulář
+function renderKeep() { if (view === "editor" || view === "nastaveni" || view === "hotovo") return; const a = document.activeElement && document.activeElement.id, y = scrollY; renderAll(); if (a === "f_q") { const i = $("#f_q"); if (i) { i.focus(); i.setSelectionRange(9999, 9999); } } scrollTo(0, y); }
+function rerender(focusP) { const y = scrollY, a = focusP || (document.activeElement && document.activeElement.dataset && document.activeElement.dataset.p); renderAll(); if (a) { const e = $(`[data-p="${a}"]`); if (e) e.focus({ preventScroll: true }); } scrollTo(0, y); }
+
+/* ---------- události ---------- */
+document.addEventListener("input", e => {
+  const t = e.target; if (t.id === "f_q") { UI.q = t.value; renderKeep(); return; }
+  if (!V || !t.dataset.p) return; let v = t.type === "checkbox" ? t.checked : t.value; if (/\.uk$/.test(t.dataset.p)) v = +v;
+  if (t.dataset.p === "cislo" && (!V.vs || V.vs === vsZ(V.cislo))) { V.vs = vsZ(v); const x = $('[data-p="vs"]'); if (x) x.value = V.vs; }
+  setP(t.dataset.p, v); touch(); if ("re" in t.dataset) rerender(); else paintLive();
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.id === "impFile" && t.files[0]) { const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (!d || !COLLS.some(c => Array.isArray(d[c]))) throw 0; const go = () => { replaceAll({ ...S, ...d }); toast("Nahráno."); }; S.vyuctovani.length && Array.isArray(d.vyuctovani) ? confirmDlg("Nahrát zálohu?", `Současná vyúčtování (${S.vyuctovani.length}) se nahradí těmi ze zálohy (${d.vyuctovani.length}).`, "Nahradit", go) : go(); } catch (x) { toast("Tohle není záloha z téhle appky."); } }; r.readAsText(t.files[0]); t.value = ""; return; }
+  if (!V) return;
+  if (t.id === "druhSel") { V.druhJ = t.value === "_"; V.druh = V.druhJ ? "" : t.value; touch(); rerender(V.druhJ ? "druh" : ""); return; }
+  if (t.id === "adrSel") { pouzijAdr(V, t.value); touch(); rerender(); }
+  else if (t.dataset.cat && t.value !== "") { const l = t.dataset.cat, c = (l === "pausal" ? PAUSAL : HOTOVE)[+t.value]; V[l].push({ id: uid(), uk: 0, nazev: c[0], jedn: c[1], cena: c[2] || "", mn: 1, kat: c[3] || "" }); touch(); rerender(`${l}.${V[l].length - 1}.mn`); }
+});
+document.addEventListener("submit", e => { e.preventDefault(); if (e.target.id === "nForm") ulozNastaveni(); });
+document.addEventListener("click", async e => {
+  const cp = e.target.closest("[data-copy]"); if (cp) { (await copyText(cp.dataset.copy)) ? toast("Zkopírováno.") : toast("Kopírování nejde, označ text ručně."); return; }
+  const b = e.target.closest("[data-novy],[data-sek],[data-pz],[data-add],[data-del],[data-act]"); if (!b) return; const D = b.dataset;
+  if (D.novy) { V = nove(D.novy); dirty = true; view = "editor"; commit(); location.hash = "editor/" + V.id; return; }
+  if (D.sek) { V.sekce[D.sek] = !V.sekce[D.sek]; if (V.sekce.cesta && !V.cesty.length) V.cesty.push({ id: uid(), uk: 0, typ: "auto" }); touch(); rerender(); if (V.sekce[D.sek]) { const s = $("#s_" + (D.sek === "prirazky" ? "sz" : D.sek)); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" }); } return; }
+  if (D.add) {
+    const P = V.typ === "P", u = V.ukony[+D.i]; let f = "";
+    if (D.add === "zaklad") { V.zaklad.push({ co: "", dne: "", kdo: "" }); f = `zaklad.${V.zaklad.length - 1}.co`; }
+    if (D.add === "ukon") { V.ukony.push(novyUkon(P)); f = `ukony.${V.ukony.length - 1}.datum`; }
+    if (D.add === "casT" || D.add === "casP") { u.casy.push({ druh: D.add === "casP" ? "p" : "t", od: "", do: "", popis: "" }); f = `ukony.${D.i}.casy.${u.casy.length - 1}.od`; }
+    if (D.add === "cesta") { V.cesty.push({ id: uid(), uk: 0, typ: D.i, mn: D.i === "auto" ? "" : 2, cena: "", km: "", popis: "" }); f = `cesty.${V.cesty.length - 1}.${D.i === "auto" ? "km" : "cena"}`; }
+    if (D.add === "cas") { V.cas.push({ id: uid(), uk: 0, druh: CASY[Math.min(V.cas.length, 3)], od: "", do: "", min: "" }); f = `cas.${V.cas.length - 1}.od`; }
+    touch(); rerender(f); return;
+  }
+  if (D.del) { const p = D.del.split("."), i = +p.pop(), l = getP(p.join(".")); l.splice(i, 1); if (p[0] === "ukony" && p.length === 1) for (const k of ["pausal", "hotove", "cesty", "cas"]) V[k].forEach(x => { if (x.uk > i) x.uk--; else if (x.uk === i) x.uk = 0; }); touch(); rerender(); return; }
+  if (D.pz) { const m = radky(V.pozn[D.pz]), i = m.indexOf(D.t); i < 0 ? m.push(D.t) : m.splice(i, 1); V.pozn[D.pz] = m.join("\n"); touch(); rerender(); return; }
+  const a = D.act, id = D.id, v = id ? (V && V.id === id ? V : S.vyuctovani.find(x => x.id === id)) : V;
+  if (a === "ulozit") { commit(); location.hash = "prehled"; toast("Uloženo."); }
+  else if (a === "hotovo") { V.stav = "hotovo"; dirty = true; commit(); location.hash = "hotovo/" + V.id; }
+  else if (a === "upravit") location.hash = "editor/" + id;
+  else if (a === "kopir") { const N = nast(); (await copyText(radekTsv(radekData(v, N), N.carka))) ? toast("Řádek je zkopírovaný. V Excelu klikni do sloupce A a vlož.") : toast("Prohlížeč kopírování nedovolil. Zkus to znovu."); }
+  else if (a === "stav") stavDlg(v);
+  else if (a === "stavX") { dirty = false; clearTimeout(saveT); stavZavri(); }
+  else if (a === "stavOk" || a === "stavKop") {
+    const w = clone(V), N = nast(); dirty = false; clearTimeout(saveT); save("vyuctovani", w); const ok = a === "stavKop" ? await copyText(radekTsv(radekData(w, N), N.carka)) : null;
+    zpet.v = w; stavZavri(); renderAll(); toast(ok == null ? "Uloženo." : ok ? "Uloženo a řádek zkopírovaný." : "Uloženo, ale kopírování prohlížeč nedovolil.");
+  }
+  else if (a === "adrDef") { const N = nast(); save("nastaveni", { ...N, id: "nastaveni", vychozi: N.vychozi === id ? "" : id }); renderAll(); }
+  else if (a === "xls") { offerFile(jmenoSouboru(v) + ".xlsx", xlsx([{ name: "Vyúčtování", widths: DW, rows: dokument(v, nast()).rows }])); }
+  else if (a === "tisk") { $("#tisk").innerHTML = dokHtml(dokument(v, nast())); const t = document.title; document.title = jmenoSouboru(v); setTimeout(() => { window.print(); document.title = t; }, 60); }
+  else if (a === "evid") offerFile(`Evidence_${today()}.xlsx`, evidenceXlsx(sorted().filter(x => x.stav === "hotovo").sort((x, y) => (num(x.ev.radek) || 0) - (num(y.ev.radek) || 0)), nast()));
+  else if (a === "dup") { V = kopie(v); dirty = true; commit(); location.hash = "editor/" + V.id; toast("Nové vyúčtování podle předchozího. Doplň data a čísla."); }
+  else if (a === "smaz") confirmDlg("Smazat vyúčtování?", `${v.cislo || "Bez čísla"}, ${v.zad.zkratka || v.zad.nazev || "bez zadavatele"}.`, "Smazat", () => { remove("vyuctovani", id); renderAll(); });
+  else if (a === "typZmen") { openDlg(`<h3>Změnit typ</h3><div class="typy4 dva">${Object.entries(TYPY).map(([k, t]) => `<button class="card" type="button" data-act="typSet" data-k="${k}"><h3>${t.n}</h3></button>`).join("")}</div><div class="actions"><button class="btn" data-act="zavri">Zrušit</button></div>`); }
+  else if (a === "typSet") { const o = V.typ; V.typ = D.k; if (o !== D.k) { const c1 = dalsi(o, V.vystaveno.slice(0, 4) || today().slice(0, 4)), c2 = dalsi(D.k, V.vystaveno.slice(0, 4) || today().slice(0, 4)); if (!V.cislo || V.cislo === c1.cislo) { const vz = !V.vs || V.vs === vsZ(V.cislo); V.cislo = c2.cislo; if (vz) V.vs = vsZ(V.cislo); } if (D.k !== "P") V.ukony.forEach(u => { if (!u.casy.length) u.casy.push({ druh: "t", od: "", do: "", popis: "" }); }); if (o === "P" || D.k === "P") V.ukony.forEach(u => u.mn = ""); } closeDlg(); touch(); rerender(); }
+  else if (a === "zavri") closeDlg();
+  else if (a === "adrSave") { if (!V.zad.nazev) return toast("Nejdřív vyplň název zadavatele."); const ex = S.adresar.find(x => x.id === V.adrId), r = { id: ex ? ex.id : INST.some(x => x.id === V.adrId) ? V.adrId : uid(), nazev: V.zad.nazev, typZad: V.typZad, zad: clone(V.zad), fakJina: V.fakJina, fak: clone(V.fak), ic: V.ic }; V.adrId = r.id; save("adresar", r); touch(); rerender(); toast(ex ? "Zadavatel v adresáři upraven." : "Zadavatel uložen do adresáře."); }
+  else if (a === "adrDel") { const x = S.adresar.find(q => q.id === id); confirmDlg("Smazat z adresáře?", x.zad.zkratka || x.nazev, "Smazat", () => { remove("adresar", id); renderAll(); }); }
+  else if (a === "zaloha") offerFile(`vyuctovani-zaloha-${today()}.json`, JSON.stringify(S, null, 1), "application/json");
+  else if (a === "pripojit") showLogin();
+  else if (a === "ghPull") { GHX.sha = null; ghPoll().then(() => { renderAll(); toast("Načteno z GitHubu."); }); }
+  else if (a === "ghLogout") ghLogout();
+  else if (a === "accNewPass") $("#ac_p1").value = newPassword();
+  else if (a === "accAdd") accSave();
+  else if (a === "accPass") accDlg(id);
+  else if (a === "accDel") { const u = GHX.acc.users.find(x => x.id === id); confirmDlg("Odebrat přístup?", `${u.name} se už nepřihlásí. Zruš na GitHubu i jeho token.`, "Odebrat", () => accRemove(id).catch(x => toast(x.message))); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#overlay").classList.contains("open")) { if ($("[data-act=stavX]")) { dirty = false; clearTimeout(saveT); stavZavri(); } else closeDlg(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden && !$("[data-act=stavX]")) commit(); });
+window.addEventListener("pagehide", () => { if (!$("[data-act=stavX]")) commit(); });
+window.addEventListener("hashchange", route);
+
+/* ============ GitHub úložiště se šifrováním ============
+   Aplikace: veřejný repozitář (GitHub Pages), vedle index.html je pristupy.json.
+   Data: soukromý repozitář, jeden soubor zašifrovaný klíčem K (AES-256-GCM).
+   pristupy.json: pro každého uživatele "box" = {token, klíč K} zašifrovaný jeho heslem (PBKDF2 600 000× + AES-GCM).
+   Bez hesla tedy nejde přečíst ani token, ani data – ani z veřejného souboru, ani z repozitáře s daty. */
+const GHX = {
+  sess: null,          // {name, admin, token, key(CryptoKey), keyB64, cfg:{owner,repo,branch,path}}
+  acc: null,           // obsah pristupy.json
+  accSha: null,
+  sha: null,           // sha datového souboru
+  queue: [], busy: false, timer: null, poll: null, idle: null
+};
+const GH_SESS = "vu-gh-session";
+// stejně jako evidence doučování: heslo vygeneruje appka (xxxx-xxxx-xxxx), přihlášení si zařízení pamatuje
+function newPassword() {
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789", out = [];
+  while (out.length < 12) { const b = crypto.getRandomValues(new Uint8Array(1))[0]; if (b < abc.length * 8) out.push(abc[b % abc.length]); }
+  return out.join("").replace(/(.{4})(?=.)/g, "$1-");
+}
+const sessStore = () => { try { return localStorage.getItem(GH_SESS) ? localStorage : sessionStorage; } catch (e) { return sessionStorage; } };
+function accessMsg(name, pass) { return `Vyúčtování tlumočníka\n${location.origin}${location.pathname}\nJméno: ${name}\nHeslo: ${pass}`; }
+function accessNote(name, pass, title) {
+  const msg = accessMsg(name, pass);
+  return `<div class="note" style="margin:12px 0 0;display:grid;gap:8px"><b>${esc(title)}</b><span>Pošli mu tohle (heslo ideálně jinou cestou než odkaz):</span><pre style="margin:0;white-space:pre-wrap;font:inherit">${esc(msg)}</pre><div><button class="btn small" type="button" data-copy="${esc(msg)}">Zkopírovat</button></div><span class="sub">Heslo se nikde neukládá, potom už ho neuvidíš. Kdyby ho zapomněl/a, vytvoř mu nové.</span></div>`;
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-copy]"); if (b) navigator.clipboard.writeText(b.dataset.copy).then(() => toast("Zkopírováno.")).catch(() => toast("Kopírování nejde, označ text ručně.")); });
+const GH_IDLE_MIN = 30;
+const MIN_PASS = 10;
+const isGhHost = () => !window.claude && /\.github\.io$/i.test(location.hostname);
+const b64 = u8 => { let s = ""; const a = new Uint8Array(u8); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const utf8b64 = s => b64(new TextEncoder().encode(s));
+const b64utf8 = s => new TextDecoder().decode(unb64(s.replace(/\s/g, "")));
+async function pwKey(pass, salt, iter) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(pass).normalize("NFC")), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function seal(key, text) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(text)); return { iv: b64(iv), ct: b64(ct) }; }
+async function unseal(key, box) { const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(box.iv) }, key, unb64(box.ct)); return new TextDecoder().decode(pt); }
+async function makeBox(pass, payload) { const salt = crypto.getRandomValues(new Uint8Array(16)), iter = 600000; return { salt: b64(salt), iter, ...(await seal(await pwKey(pass, salt, iter), JSON.stringify(payload))) }; }
+async function openBox(pass, box) { return JSON.parse(await unseal(await pwKey(pass, unb64(box.salt), box.iter), box)); }
+const importDataKey = kb64 => crypto.subtle.importKey("raw", unb64(kb64), { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+
+// kde aplikace běží: https://OWNER.github.io/REPO/slozka/ → owner, repo, složka
+function appRepo() {
+  const owner = location.hostname.split(".")[0];
+  const segs = location.pathname.replace(/\/index\.html$/, "").split("/").filter(Boolean);
+  if (!segs.length) return { owner, repo: `${owner}.github.io`, dir: "" };
+  return { owner, repo: segs[0], dir: segs.slice(1).join("/") };
+}
+const accPath = () => { const a = appRepo(); return (a.dir ? a.dir + "/" : "") + "pristupy.json"; };
+async function ghFetch(url, opts) { try { return await fetch(url, opts); } catch (e) { throw new Error("Nejde se spojit s GitHubem. Zkontroluj připojení k internetu."); } }
+const ghHead = token => ({ Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(token ? { Authorization: "Bearer " + token } : {}) });
+const contentsUrl = (o, r, p) => `https://api.github.com/repos/${encodeURIComponent(o)}/${encodeURIComponent(r)}/contents/${p.split("/").map(encodeURIComponent).join("/")}`;
+async function ghErr(r, what) {
+  const t = await r.text().catch(() => "");
+  if (r.status === 401) return new Error(`${what}: GitHub odmítl token (neplatný nebo vypršel).`);
+  if (r.status === 403) return new Error(/rate limit/i.test(t) ? "GitHub dočasně omezil počet požadavků. Zkus to za pár minut." : `${what}: token nemá potřebná oprávnění.`);
+  if (r.status === 404) return new Error(`${what}: repozitář nebo soubor nenalezen, nebo k němu token nemá přístup.`);
+  return new Error(`${what}: chyba GitHubu ${r.status}.`);
+}
+// čtení souboru (i nad 1 MB přes blob)
+async function ghGet(o, r, p, branch, token) {
+  const res = await ghFetch(`${contentsUrl(o, r, p)}?ref=${encodeURIComponent(branch || "main")}&t=${Date.now()}`, { headers: ghHead(token), cache: "no-store" });
+  if (res.status === 404) return null;
+  if (!res.ok) throw await ghErr(res, "Čtení " + p);
+  const j = await res.json();
+  let content = j.content;
+  if (!content && j.size > 0) {
+    const b = await ghFetch(`https://api.github.com/repos/${encodeURIComponent(o)}/${encodeURIComponent(r)}/git/blobs/${j.sha}`, { headers: ghHead(token) });
+    if (!b.ok) throw await ghErr(b, "Čtení " + p); content = (await b.json()).content;
+  }
+  return { sha: j.sha, text: b64utf8(content || "") };
+}
+async function ghPut(o, r, p, branch, token, text, sha, message) {
+  const res = await ghFetch(contentsUrl(o, r, p), { method: "PUT", headers: { ...ghHead(token), "Content-Type": "application/json" }, body: JSON.stringify({ message, content: utf8b64(text), branch: branch || "main", ...(sha ? { sha } : {}) }) });
+  if (res.status === 409 || res.status === 422) return { conflict: true };
+  if (!res.ok) throw await ghErr(res, "Zápis " + p);
+  return { sha: (await res.json()).content.sha };
+}
+
+/* ---------- pristupy.json ---------- */
+async function loadAccess(token) {
+  const a = appRepo();
+  try { const f = await ghGet(a.owner, a.repo, accPath(), "main", token); if (f) { GHX.accSha = f.sha; return GHX.acc = JSON.parse(f.text); } }
+  catch (e) { /* bez tokenu může dojít limit – zkusíme soubor přímo z Pages */ }
+  try { const r = await fetch("pristupy.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) return GHX.acc = await r.json(); } catch (e) { }
+  GHX.accSha = null; return GHX.acc = { v: 1, users: [] };
+}
+async function saveAccess(token, msg) {
+  const a = appRepo(), text = JSON.stringify(GHX.acc, null, 1);
+  for (let i = 0; i < 3; i++) {
+    if (!GHX.accSha) { const f = await ghGet(a.owner, a.repo, accPath(), "main", token).catch(() => null); GHX.accSha = f ? f.sha : null; }
+    const r = await ghPut(a.owner, a.repo, accPath(), "main", token, text, GHX.accSha, msg);
+    if (!r.conflict) { GHX.accSha = r.sha; return; }
+    GHX.accSha = null;
+  }
+  throw new Error("Soubor s přístupy se nepodařilo uložit (souběžná změna). Zkus to znovu.");
+}
+
+/* ---------- data ---------- */
+async function readData() {
+  const s = GHX.sess, c = s.cfg, f = await ghGet(c.owner, c.repo, c.path, c.branch, s.token);
+  if (!f) return { sha: null, data: {} };
+  const j = JSON.parse(f.text);
+  if (!j.enc) throw new Error("Datový soubor není zašifrovaný – appka ho nepřijme.");
+  return { sha: f.sha, data: JSON.parse(await unseal(s.key, j.enc)) };
+}
+async function writeData(data, sha, msg) {
+  const s = GHX.sess, c = s.cfg;
+  const body = JSON.stringify({ v: 1, app: "vyuctovani", enc: await seal(s.key, JSON.stringify(data)) });
+  return ghPut(c.owner, c.repo, c.path, c.branch, s.token, body, sha, msg);
+}
+function applyOps(base, ops) {
+  const d = {}; for (const c of COLLS) d[c] = Array.isArray(base[c]) ? base[c].slice() : [];
+  for (const op of ops) {
+    if (op.t === "all") { for (const c of COLLS) d[c] = Array.isArray(op.data[c]) ? clone(op.data[c]) : []; continue; }
+    if (op.t === "del") { d[op.c] = d[op.c].filter(x => x.id !== op.id); continue; }
+    const rec = clone(op.rec);
+    const i = d[op.c].findIndex(x => x.id === rec.id); if (i >= 0) d[op.c][i] = rec; else d[op.c].push(rec);
+  }
+  return d;
+}
+function ghQueue(op) { GHX.queue.push(op); paintSync("busy", "Neuloženo…"); clearTimeout(GHX.timer); GHX.timer = setTimeout(ghFlush, 700); }
+async function ghFlush() {
+  if (GHX.busy || !GHX.queue.length || !GHX.sess) return;
+  GHX.busy = true; paintSync("busy", "Ukládám na GitHub…");
+  const ops = GHX.queue.slice();
+  try {
+    for (let i = 0; i < 5; i++) {
+      const cur = await readData();
+      const merged = applyOps(cur.data, ops);
+      const r = await writeData(merged, cur.sha, `${GHX.sess.name}: ${ops.length === 1 ? opText(ops[0]) : ops.length + " změn"}`);
+      if (r.conflict) continue;
+      GHX.sha = r.sha; GHX.queue.splice(0, ops.length);
+      const view = applyOps(merged, GHX.queue);              // změny udělané během ukládání
+      for (const c of COLLS) S[c] = view[c];
+      renderKeep(); paintGhIdle();
+      GHX.busy = false; if (GHX.queue.length) ghFlush();
+      return;
+    }
+    throw new Error("Někdo jiný právě ukládá. Zkusím to znovu.");
+  } catch (e) {
+    GHX.busy = false; paintSync("err", "Neuloženo – zkouším znovu"); toast(e.message || "Uložení se nepodařilo.");
+    clearTimeout(GHX.timer); GHX.timer = setTimeout(ghFlush, 15000);
+  }
+}
+const opText = op => op.t === "all" ? "nahrání všech dat" : `${op.t === "del" ? "smazání" : "úprava"} ${({ vyuctovani: "vyúčtování", adresar: "adresáře", nastaveni: "nastavení" })[op.c] || op.c}${op.rec && op.rec.cislo ? " " + op.rec.cislo : ""}`;
+async function ghPoll() {
+  if (!GHX.sess || GHX.busy || GHX.queue.length || document.hidden || $("#overlay").classList.contains("open")) return;
+  try { const cur = await readData(); if (cur.sha !== GHX.sha) { GHX.sha = cur.sha; const d = applyOps(cur.data, []); for (const c of COLLS) S[c] = d[c]; renderKeep(); } paintGhIdle(); }
+  catch (e) { paintSync("err", "GitHub nedostupný"); }
+}
+function paintGhIdle() { paintSync("ok", `GitHub · ${GHX.sess ? GHX.sess.name : ""}`); }
+
+/* ---------- přihlášení, odhlášení, nečinnost ---------- */
+async function startSession(name, admin, payload, cfg, remember) {
+  GHX.sess = { name, admin, token: payload.token, keyB64: payload.key, key: await importDataKey(payload.key), cfg, remember: remember !== false };
+  try { const v = JSON.stringify({ name, admin, token: payload.token, key: payload.key, cfg }); localStorage.removeItem(GH_SESS); sessionStorage.removeItem(GH_SESS); (GHX.sess.remember ? localStorage : sessionStorage).setItem(GH_SESS, v); } catch (e) { }
+  paintSync("busy", "Načítám z GitHubu…");
+  const cur = await readData();
+  GHX.sha = cur.sha; const d = applyOps(cur.data, []); for (const c of COLLS) S[c] = d[c];
+  mode = "gh"; hideLogin(); route(); paintGhIdle();
+  clearInterval(GHX.poll); GHX.poll = setInterval(ghPoll, 45000);
+  bumpIdle();
+}
+function ghLogout(reason) {
+  if ((commit(), GHX.queue.length) && !reason) { toast("Počkej, ještě se ukládá…"); ghFlush(); return; }
+  try { sessionStorage.removeItem(GH_SESS); localStorage.removeItem(GH_SESS); } catch (e) { }
+  GHX.sess = null; GHX.queue = []; clearInterval(GHX.poll); clearTimeout(GHX.idle);
+  for (const c of COLLS) S[c] = []; V = null; dirty = false;
+  closeDlg(); renderAll(); showLogin(reason);
+}
+function bumpIdle() { clearTimeout(GHX.idle); if (GHX.sess && !GHX.sess.remember) GHX.idle = setTimeout(() => { if (GHX.queue.length) { ghFlush(); bumpIdle(); } else ghLogout(`Byl/a jsi odhlášen/a po ${GH_IDLE_MIN} minutách nečinnosti.`); }, GH_IDLE_MIN * 60000); }
+["click", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, () => { if (GHX.sess) bumpIdle(); }, { passive: true }));
+window.addEventListener("beforeunload", e => { if (GHX.queue.length) { e.preventDefault(); e.returnValue = ""; } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) ghPoll(); });
+
+function hideLogin() { const el = $("#login"); if (el) el.remove(); document.body.classList.remove("locked"); }
+const LOCAL_FLAG = "vu-jen-prohlizec";
+async function showLogin(msg) {
+  document.body.classList.add("locked");
+  let el = $("#login"); if (!el) { el = document.createElement("div"); el.id = "login"; el.className = "login"; document.body.appendChild(el); }
+  el.innerHTML = `<div class="dialog"><h3>Vyúčtování</h3><p class="sub">Načítám…</p></div>`;
+  const acc = await loadAccess();
+  const users = (acc.users || []);
+  if (!users.length) return showSetup(el);
+  el.innerHTML = `<div class="dialog"><h3>Přihlášení</h3>${msg ? `<p class="note">${esc(msg)}</p>` : ""}<p>Jméno a heslo ti dá správce. Na tomhle zařízení se pak přihlašuješ jen jednou.</p>
+    <form class="form" id="lg" novalidate><label>Jméno<input type="text" id="lg_name" autocomplete="username" autocapitalize="off"></label>
+    <label>Heslo<input type="password" id="lg_pass" autocomplete="current-password" autocapitalize="off" spellcheck="false"></label>
+    <label class="full chk"><input type="checkbox" id="lg_rem" checked> Zapamatovat přihlášení na tomto zařízení <span class="sub">(na sdíleném počítači odškrtni – pak se odhlásí po ${GH_IDLE_MIN} min nečinnosti nebo po zavření prohlížeče)</span></label>
+    <div class="full"><button class="btn primary" type="submit" id="lg_ok">Přihlásit se</button></div></form><p class="err" id="lg_err"></p></div>`;
+  $("#lg_name").focus();
+  $("#lg").onsubmit = async e => {
+    e.preventDefault();
+    const name = val("lg_name"), pass = $("#lg_pass").value.trim(), err = $("#lg_err");
+    if (!name || !pass) { err.textContent = "Vyplň jméno i heslo."; return; }
+    err.textContent = "Ověřuji…"; $("#lg_ok").disabled = true;
+    const u = users.find(x => norm(x.name) === norm(name));
+    let p = null; if (u) { try { p = await openBox(pass, u.box); } catch (ex) { p = null; } }
+    if (!p) { err.textContent = "Špatné jméno nebo heslo."; $("#lg_ok").disabled = false; return; }
+    try { err.textContent = "Načítám data…"; await startSession(u.name, !!u.admin, p, acc.data, $("#lg_rem").checked); }
+    catch (ex) { err.textContent = ex.message || "Přihlášení se nepovedlo."; $("#lg_ok").disabled = false; }
+  };
+}
+function showSetup(el) {
+  const a = appRepo();
+  el.innerHTML = `<div class="dialog wide"><h3>První spuštění – nastavení</h3>
+  <p>Appka zatím nemá žádného uživatele. Nastav sebe jako správce. Postup krok za krokem je v souboru README.</p>
+  <form class="form" id="su" novalidate>
+    <div class="sec">Repozitář s daty (soukromý)</div>
+    <label>Vlastník (uživatel GitHubu)<input type="text" id="su_owner" value="${esc(a.owner)}"></label>
+    <label>Název soukromého repozitáře<input type="text" id="su_repo" value="${esc(a.repo + (a.repo.includes("_") ? "_data" : "-data"))}"></label>
+    <div class="sec">Tvůj přístup</div>
+    <label>Tvoje jméno<input type="text" id="su_name"></label>
+    <label>Token (github_pat_…)<input type="password" id="su_token" autocomplete="off" spellcheck="false"></label>
+    <label class="full">Tvoje heslo (vygenerované)<span style="display:flex;gap:6px"><input type="text" id="su_p1" autocomplete="off" spellcheck="false" value="${newPassword()}"><button class="btn small" type="button" id="su_new" title="Vygenerovat jiné heslo">Nové</button></span></label>
+    <p class="hint full">Token musí mít přístup k repozitáři s daty <b>i</b> k repozitáři s appkou (<span class="mono">${esc(a.owner)}/${esc(a.repo)}</span>), oprávnění <b>Contents: Read and write</b>. Heslo si ulož (nejlépe do správce hesel) – je klíčem k datům a bez něj je nejde otevřít.</p>
+    <div class="full btns"><button class="btn primary" type="submit" id="su_ok">Nastavit a začít</button><button class="btn" type="button" id="su_local">Zatím jen v tomto prohlížeči</button></div></form><p class="err" id="su_err"></p></div>`;
+  $("#su_local").onclick = () => { try { localStorage.setItem(LOCAL_FLAG, "1"); } catch (e) { } hideLogin(); startLocal(); };
+  $("#su_new").onclick = () => { $("#su_p1").value = newPassword(); };
+  $("#su").onsubmit = async e => {
+    e.preventDefault();
+    const err = $("#su_err"), cfg = { owner: val("su_owner"), repo: val("su_repo"), branch: "main", path: "data.json" }, name = val("su_name"), token = val("su_token"), p1 = val("su_p1");
+    if (!cfg.owner || !cfg.repo || !name || !token) { err.textContent = "Vyplň všechna pole."; return; }
+    if (p1.length < MIN_PASS) { err.textContent = `Heslo musí mít aspoň ${MIN_PASS} znaků. Nech raději to vygenerované.`; return; }
+    $("#su_ok").disabled = true;
+    try {
+      err.textContent = "Ověřuji token…";
+      const r1 = await ghFetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`, { headers: ghHead(token) });
+      if (!r1.ok) throw await ghErr(r1, "Repozitář s daty");
+      const j1 = await r1.json();
+      if (!j1.private) throw new Error("Repozitář s daty musí být SOUKROMÝ (Private). Změň to na GitHubu v Settings → Danger Zone.");
+      if (j1.permissions && !j1.permissions.push) throw new Error("Token nemá právo zapisovat do repozitáře s daty.");
+      const r2 = await ghFetch(`https://api.github.com/repos/${encodeURIComponent(a.owner)}/${encodeURIComponent(a.repo)}`, { headers: ghHead(token) });
+      if (!r2.ok) throw await ghErr(r2, "Repozitář s appkou");
+      const j2 = await r2.json(); if (j2.permissions && !j2.permissions.push) throw new Error("Token nemá právo zapisovat do repozitáře s appkou (kvůli souboru pristupy.json).");
+      const existing = await ghGet(cfg.owner, cfg.repo, cfg.path, cfg.branch, token);
+      if (existing) throw new Error("V repozitáři s daty už soubor data.json je. Bez původního klíče ho nejde otevřít – použij nový prázdný repozitář.");
+      err.textContent = "Vytvářím šifrovací klíč…";
+      const keyB64 = b64(crypto.getRandomValues(new Uint8Array(32)));
+      GHX.sess = { name, admin: true, token, keyB64, key: await importDataKey(keyB64), cfg };
+      const w = await writeData(clone(S), null, `${name}: založení evidence`);
+      if (w.conflict) throw new Error("Soubor s daty se nepodařilo založit.");
+      GHX.acc = { v: 1, app: "vyuctovani", data: cfg, users: [{ id: uid(), name, admin: true, added: today(), box: await makeBox(p1, { token, key: keyB64 }) }] };
+      GHX.accSha = null; await saveAccess(token, `${name}: první nastavení přístupů`);
+      err.textContent = "";
+      $("#su").outerHTML = accessNote(name, p1, "Evidence je připravená.").replace("Pošli mu tohle (heslo ideálně jinou cestou než odkaz):", "Tvoje přihlašovací údaje – ulož si je:").replace("Kdyby ho zapomněl/a, vytvoř mu nové.", "Kdybys ho zapomněl, data už nepůjde otevřít.") + `<div class="actions"><button class="btn primary" id="su_go">Mám uloženo, pokračovat</button></div>`;
+      $("#su_go").onclick = () => { try { localStorage.removeItem(LOCAL_FLAG); localStorage.removeItem(LS_KEY); } catch (e) { } return startSession(name, true, { token, key: keyB64 }, cfg, true).then(() => toast("Data se ukládají zašifrovaně na GitHub.")); };
+    } catch (ex) { GHX.sess = null; err.textContent = ex.message || "Nastavení se nepovedlo."; $("#su_ok").disabled = false; }
+  };
+}
+
+/* ---------- správa přístupů (jen správce) ---------- */
+function accessPanel() {
+  if (mode !== "gh" || !GHX.sess) return "";
+  const s = GHX.sess, users = (GHX.acc && GHX.acc.users) || [];
+  return `<div class="panel"><h3>Přihlášen(a) jako ${esc(s.name)}${s.admin ? " (správce)" : ""}</h3><p>Data se ukládají zašifrovaně do souboru data.json v soukromém repozitáři <span class="mono">${esc(s.cfg.owner)}/${esc(s.cfg.repo)}</span>. Každá změna je uložená v historii. Appka každých 45 s načte změny ostatních.</p>
+  <p class="sub">${s.remember ? "Přihlášení si pamatuje toto zařízení. Na sdíleném počítači se po práci odhlas." : `Na tomto zařízení se odhlásí po ${GH_IDLE_MIN} min nečinnosti nebo po zavření prohlížeče.`}</p>
+  <div class="actions" style="justify-content:flex-start"><button class="btn" data-act="ghPull">Načíst změny</button><button class="btn danger" data-act="ghLogout">Odhlásit</button></div></div>
+  ${s.admin ? `<div class="panel"><h3>Přístupy pro další lidi</h3>
+  <p>Další lidé se přihlásí jen jménem a heslem. Každému na GitHubu vytvoř vlastní token (stejně jako svůj, jen pro <span class="mono">${esc(s.cfg.repo)}</span>). Appka ho zašifruje jeho heslem a uloží do souboru pristupy.json vedle appky.</p>
+  <div class="sheet">${users.map(u => `<div class="row r-acc"><span class="name">${esc(u.name)}${u.admin ? ` <span class="pill tag">správce</span>` : ""}</span><span class="sub">přístup od ${esc(fmtD(u.added))}</span><button class="btn small" data-act="accPass" data-id="${u.id}">Nové heslo</button>${u.name === s.name ? "<span></span>" : `<button class="btn small danger" data-act="accDel" data-id="${u.id}">Odebrat</button>`}</div>`).join("")}</div>
+  <form class="form" id="accForm" novalidate style="margin-top:12px">
+    <label>Jméno, kterým se přihlásí<input type="text" id="ac_name" autocomplete="off" placeholder="např. Jiří"></label>
+    <label>Heslo (vygenerované)<span style="display:flex;gap:6px"><input type="text" id="ac_p1" autocomplete="off" spellcheck="false" value="${newPassword()}"><button class="btn small" type="button" data-act="accNewPass" title="Vygenerovat jiné heslo">Nové</button></span></label>
+    <label class="full">Token pro tohoto člověka (github_pat_…)<input type="password" id="ac_token" autocomplete="off" spellcheck="false"></label>
+    <label class="full chk"><input type="checkbox" id="ac_admin"> správce (může přidávat a odebírat lidi; jeho token musí mít přístup i k repozitáři s appkou)</label>
+    <div class="full"><button class="btn primary" type="button" data-act="accAdd">Vytvořit přístup</button></div></form><p class="err" id="ac_err"></p><div id="ac_res"></div>
+  <p class="hint">Když někoho odebereš, zruš na GitHubu i jeho token.</p></div>` : ""}`;
+}
+async function accSave(uidEdit) {
+  const s = GHX.sess, inDlg = !!uidEdit, err = $(inDlg ? "#acd_err" : "#ac_err");
+  const u = uidEdit ? GHX.acc.users.find(x => x.id === uidEdit) : null;
+  const name = u ? u.name : val("ac_name"), pass = val(inDlg ? "acd_p1" : "ac_p1"); let token = val(inDlg ? "acd_token" : "ac_token");
+  if (!name) { err.textContent = "Vyplň jméno."; return; }
+  if (!u && GHX.acc.users.some(x => norm(x.name) === norm(name))) { err.textContent = `Přístup pro jméno „${name}“ už existuje. Zvol jiné jméno, nebo ten starý nejdřív odeber.`; return; }
+  if (pass.length < MIN_PASS) { err.textContent = `Heslo musí mít aspoň ${MIN_PASS} znaků. Nech raději to vygenerované.`; return; }
+  if (u && !token && u.name === s.name) token = s.token;
+  if (!token) { err.textContent = u ? "Zadej token tohoto člověka (starý nejde bez jeho hesla přečíst)." : "Vyplň token pro tohoto člověka."; return; }
+  err.textContent = "Ověřuji token…";
+  try {
+    const c = s.cfg, r = await ghFetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}`, { headers: ghHead(token), cache: "no-store" });
+    if (!r.ok) { err.textContent = `Token pro ${name} k repozitáři ${c.repo} nefunguje. Zkontroluj, že má vybraný ${c.repo} a Contents: Read and write.`; return; }
+    const tj = await r.json(); if (tj.permissions && tj.permissions.push === false) { err.textContent = "Token má jen čtení. Dej mu Contents: Read and write."; return; }
+    err.textContent = "Ukládám přístup…";
+    await loadAccess(s.token);
+    const box = await makeBox(pass, { token, key: s.keyB64 });
+    if (u) { const t = GHX.acc.users.find(x => x.id === u.id); if (t) t.box = box; }
+    else GHX.acc.users.push({ id: uid(), name, admin: $("#ac_admin").checked, added: today(), box });
+    await saveAccess(s.token, u ? `Nové heslo: ${name}` : `Přístup do evidence: ${name}`);
+    err.textContent = "";
+    if (inDlg) { $("#acd_body").innerHTML = accessNote(name, pass, `Nové heslo pro ${name} je hotové.`); $("#acd_ok").remove(); $("#acd_x").textContent = "Zavřít"; renderAll(); }
+    else { renderAll(); const res = $("#ac_res"); if (res) res.innerHTML = accessNote(name, pass, `Přístup pro ${name} je hotový.`); }
+  } catch (ex) { err.textContent = ex.message || "Uložení přístupu se nepovedlo."; }
+}
+function accDlg(uidEdit) {
+  const u = GHX.acc.users.find(x => x.id === uidEdit); if (!u) return;
+  openDlg(`<h3>Nové heslo – ${esc(u.name)}</h3><div id="acd_body"><form class="form" novalidate onsubmit="return false">
+    <label class="full">Heslo (vygenerované)<span style="display:flex;gap:6px"><input type="text" id="acd_p1" autocomplete="off" spellcheck="false" value="${newPassword()}"><button class="btn small" type="button" id="acd_new">Nové</button></span></label>
+    <label class="full">Token tohoto člověka (github_pat_…)${u.name === GHX.sess.name ? " – nech prázdné, pokud se nemění" : ""}<input type="password" id="acd_token" autocomplete="off" spellcheck="false"></label></form><p class="err" id="acd_err"></p></div>
+    <div class="actions"><button class="btn" id="acd_x">Zrušit</button><button class="btn primary" id="acd_ok">Uložit</button></div>`, false, "#acd_token");
+  $("#acd_new").onclick = () => { $("#acd_p1").value = newPassword(); };
+  $("#acd_x").onclick = closeDlg; $("#acd_ok").onclick = () => accSave(uidEdit);
+}
+async function accRemove(id) {
+  const s = GHX.sess; await loadAccess(s.token);
+  const u = GHX.acc.users.find(x => x.id === id); if (!u) return;
+  GHX.acc.users = GHX.acc.users.filter(x => x.id !== id);
+  await saveAccess(s.token, `${s.name}: odebrán přístup ${u.name}`);
+  renderAll(); toast(`Přístup odebrán. Zruš na GitHubu i token pro ${u.name}.`);
+}
+async function ghBoot() {
+  let sv = null;
+  let remember = false; try { remember = !!localStorage.getItem(GH_SESS); sv = JSON.parse(localStorage.getItem(GH_SESS) || sessionStorage.getItem(GH_SESS) || "null"); } catch (e) { }
+  if (sv) { try { await loadAccess(sv.token); await startSession(sv.name, sv.admin, { token: sv.token, key: sv.key }, sv.cfg, remember); return; } catch (e) { if (/token|odmítl|oprávnění|nenalezen/i.test(e.message || "")) { try { sessionStorage.removeItem(GH_SESS); localStorage.removeItem(GH_SESS); } catch (x) { } showLogin(e.message); return; } paintSync("err", "GitHub nedostupný"); toast(e.message || "Nejde se spojit s GitHubem."); return; } }
+  let lok = false; try { lok = localStorage.getItem(LOCAL_FLAG) === "1"; } catch (e) { }
+  if (lok) return startLocal();
+  showLogin();
+}
+
+
+function startLocal() { mode = "local"; loadLocal(); route(); paintSync("", "Uloženo jen v tomto prohlížeči"); }
+if (isGhHost()) { paintSync("busy", "Přihlášení…"); renderAll(); ghBoot(); } else startLocal();
+</script>
+</body>
+</html>
